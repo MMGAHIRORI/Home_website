@@ -1,0 +1,492 @@
+import Image from "next/image";
+import Link from "next/link";
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  ChevronDown,
+  Flame,
+  HeartHandshake,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Quote,
+  Sparkles,
+} from "lucide-react";
+
+import { ButtonLink } from "@/components/ButtonLink";
+import { EventCard } from "@/components/EventCard";
+import { GalleryGrid } from "@/components/GalleryGrid";
+import { JsonLd } from "@/components/JsonLd";
+import { NewsCard } from "@/components/NewsCard";
+import { Ornament } from "@/components/Ornament";
+import { PageHero } from "@/components/PageHero";
+import { SectionHeading } from "@/components/SectionHeading";
+import { ServiceCard } from "@/components/ServiceCard";
+import { VisitCta } from "@/components/VisitCta";
+import { homePage } from "@/content/pages";
+import { events } from "@/content/events";
+import { galleryItems } from "@/content/gallery";
+import { news } from "@/content/news";
+import { services } from "@/content/services";
+import {
+  ashram,
+  localizedPath,
+  mapsLink,
+  settings,
+  siteUrl,
+  whatsappLink,
+} from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
+import { ui } from "@/lib/ui";
+import { assertLang } from "@/lib/utils";
+import type { Lang } from "@/lib/types";
+
+export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}) {
+  const { lang: rawLang } = await params;
+  const lang = assertLang(rawLang);
+  return pageMetadata({
+    lang,
+    path: "/",
+    title:
+      lang === "hi"
+        ? "महर्षि मंगल गिरि आश्रम, अहिरोरी — आध्यात्मिक शांति एवं सनातन परंपरा"
+        : "Maharshi Mangal Giri Ashram, Ahirori — Spiritual Peace & Sanatan Tradition",
+    description:
+      lang === "hi"
+        ? "महर्षि मंगल गिरि आश्रम, अहिरोरी (हरदोई) की आधिकारिक वेबसाइट। दर्शन, पूजा, यज्ञ, शिवपुराण कथा, धार्मिक उत्सव, भंडारा एवं सेवा के लिए आश्रम से जुड़ें।"
+        : "The official website of Maharshi Mangal Giri Ashram, Ahirori (Hardoi). Connect with the Ashram for darshan, puja, yagya, Shivpuran Katha, festivals, bhandara and seva.",
+  });
+}
+
+const pillarIcons = {
+  flame: Flame,
+  book: BookOpen,
+  heart: HeartHandshake,
+};
+
+const featuredServices = services.filter((service) =>
+  ["darshan", "puja", "yagya", "shivpuran-katha", "festivals", "bhandara"].includes(
+    service.slug,
+  ),
+);
+
+export default async function HomePage({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}) {
+  const { lang: rawLang } = await params;
+  const lang = assertLang(rawLang);
+  const featuredEvents = events.filter((event) => event.status === "upcoming").slice(0, 3);
+  const featuredNews = news.slice(0, 3);
+  const homeGallery = galleryItems
+    .filter((item) => item.category !== "festivals")
+    .slice(0, 3);
+
+  const webPageSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${siteUrl}/#homepage-${lang}`,
+    url: `${siteUrl}/${lang}`,
+    name: `${ashram.name[lang]} — ${ashram.tagline[lang]}`,
+    description: homePage.subtitle[lang],
+    inLanguage: lang === "hi" ? "hi-IN" : "en-IN",
+    isPartOf: { "@id": `${siteUrl}/#website` },
+    about: { "@id": `${siteUrl}/#ashram` },
+  };
+
+  return (
+    <>
+      <JsonLd data={webPageSchema} />
+
+      {/* ============ HERO ============ */}
+      <section className="relative overflow-hidden border-b border-line/80 bg-cream">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.55] [background:repeating-conic-gradient(from_0deg_at_86%_22%,rgba(214,166,79,0.13)_0deg_1deg,transparent_1deg_9deg)] [mask-image:radial-gradient(circle_at_86%_22%,black,transparent_46%)]"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -right-44 -top-44 h-[38rem] w-[38rem] rounded-full border border-gold/20"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -right-24 -top-24 h-[27rem] w-[27rem] rounded-full border border-gold/15"
+          aria-hidden="true"
+        />
+        <div className="pointer-events-none absolute inset-y-0 left-[4%] hidden w-px bg-gradient-to-b from-transparent via-gold/30 to-transparent lg:block" aria-hidden="true" />
+
+        <div className="container-shell relative grid items-center gap-14 pb-14 pt-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-16 lg:pb-24 lg:pt-20">
+          <div className="relative z-10">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.16em] text-saffron-deep">
+                <MapPin className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
+                {homePage.eyebrow[lang]}
+              </span>
+              <span className="text-[11px] font-medium tracking-[0.12em] text-gold-dark">
+                {homePage.sanskrit[lang]}
+              </span>
+            </div>
+
+            <h1 className="mt-7 max-w-3xl text-balance font-heading text-display-md font-semibold tracking-tight text-maroon sm:text-display-lg">
+              {homePage.title[lang]}
+            </h1>
+
+            <p className="mt-6 max-w-2xl text-[15px] leading-8 text-muted sm:text-base">
+              {homePage.subtitle[lang]}
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <ButtonLink
+                href={localizedPath(lang, "/services/darshan")}
+                size="lg"
+                className="min-w-[9.5rem]"
+              >
+                {homePage.primaryCta[lang]}
+              </ButtonLink>
+              <ButtonLink
+                href={localizedPath(lang, "/about")}
+                variant="secondary"
+                size="lg"
+                showArrow={false}
+              >
+                {homePage.secondaryCta[lang]}
+              </ButtonLink>
+              <Link
+                href={localizedPath(lang, "/contact")}
+                className="group inline-flex min-h-12 items-center gap-2 px-2 text-[13px] font-medium text-maroon transition-colors hover:text-saffron-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-4"
+              >
+                {homePage.tertiaryCta[lang]}
+                <ArrowRight className="h-4 w-4 text-gold-dark transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="mt-12 grid max-w-2xl grid-cols-1 gap-0 border-y border-line/80 sm:grid-cols-3">
+              {homePage.pillars.map((pillar, index) => {
+                const Icon = pillarIcons[pillar.icon];
+                return (
+                  <div
+                    key={pillar.title.en}
+                    className={`flex items-start gap-3 py-4 sm:px-4 ${
+                      index > 0 ? "border-t border-line/70 sm:border-l sm:border-t-0" : ""
+                    }`}
+                  >
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-gold/10 text-saffron-deep">
+                      <Icon className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="text-[12px] font-semibold text-maroon">{pillar.title[lang]}</p>
+                      <p className="mt-1 text-[10px] leading-5 text-muted">{pillar.text[lang]}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-7 flex items-center gap-3 text-[10px] uppercase tracking-[0.2em] text-muted/70">
+              <span className="h-px w-8 bg-gold/60" aria-hidden="true" />
+              {homePage.scrollHint[lang]}
+              <ChevronDown className="h-3.5 w-3.5 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
+            </div>
+          </div>
+
+          <div className="relative mx-auto w-full max-w-[25rem] pb-4 sm:max-w-[28rem] lg:mr-4 lg:max-w-[30rem]">
+            <div
+              className="absolute -inset-4 arch-outline border border-gold/35 sm:-inset-6"
+              aria-hidden="true"
+            />
+            <div
+              className="absolute -right-2 top-8 hidden h-24 w-px bg-gradient-to-b from-transparent via-gold/70 to-transparent sm:block"
+              aria-hidden="true"
+            />
+            <div className="temple-arch relative overflow-hidden border-[6px] border-cream-light bg-cream-deep shadow-soft ring-1 ring-gold/40">
+              <div className="relative aspect-[4/5]">
+                <Image
+                  src="/images/portrait-shiv-giri.webp"
+                  alt={homePage.portraitAlt[lang]}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 90vw, 30rem"
+                  className="object-cover object-top"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-maroon-deep/85 via-maroon-deep/10 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
+                  <p className="text-[9px] font-medium uppercase tracking-[0.24em] text-gold-light">
+                    {homePage.portraitLabel[lang]}
+                  </p>
+                  <p className="mt-2 font-heading text-[20px] font-semibold leading-snug text-cream sm:text-[24px]">
+                    {homePage.portraitCaption[lang]}
+                  </p>
+                  <span className="mt-4 flex items-center gap-2 text-[10px] text-cream/60">
+                    <span className="h-px w-7 bg-gold/70" aria-hidden="true" />
+                    {lang === "hi" ? "अहिरोरी, हरदोई" : "Ahirori, Hardoi"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="absolute -left-3 top-10 flex h-16 w-16 items-center justify-center rounded-full border border-gold/50 bg-cream/95 text-maroon shadow-card backdrop-blur-sm sm:-left-6 sm:h-20 sm:w-20">
+              <span className="font-heading text-2xl sm:text-3xl" aria-hidden="true">ॐ</span>
+              <span className="absolute inset-1 rounded-full border border-gold/30" aria-hidden="true" />
+            </div>
+
+            <div className="absolute -right-2 bottom-10 hidden rotate-90 text-[9px] uppercase tracking-[0.34em] text-gold-dark/75 sm:block">
+              {lang === "hi" ? "सनातन • श्रद्धा • सेवा" : "Sanatan • Faith • Seva"}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ LEADERSHIP ============ */}
+      <section className="relative overflow-hidden bg-maroon-deep py-16 text-cream sm:py-24">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.35] [background:radial-gradient(circle_at_20%_10%,rgba(214,166,79,0.25),transparent_35%),radial-gradient(circle_at_90%_100%,rgba(232,117,22,0.16),transparent_40%)]"
+          aria-hidden="true"
+        />
+        <div className="container-shell relative">
+          <SectionHeading
+            eyebrow={homePage.leadership.eyebrow[lang]}
+            title={homePage.leadership.title[lang]}
+            description={homePage.leadership.description[lang]}
+            light
+          />
+
+          <div className="mt-12 grid gap-5 lg:grid-cols-2">
+            <article className="group relative overflow-hidden rounded-3xl border border-cream/15 bg-cream/[0.04] p-3 sm:p-4">
+              <div className="grid gap-4 sm:grid-cols-[0.8fr_1.2fr] sm:items-center">
+                <div className="relative aspect-square overflow-hidden rounded-2xl border border-gold/20">
+                  <Image
+                    src="/images/portrait-shiv-giri-square.webp"
+                    alt={homePage.portraitAlt[lang]}
+                    fill
+                    sizes="(max-width: 640px) 85vw, 18rem"
+                    className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-maroon-deep/50 to-transparent" />
+                </div>
+                <div className="px-2 pb-3 sm:px-0 sm:py-3 sm:pr-4">
+                  <p className="text-[9px] uppercase tracking-[0.24em] text-gold-light">
+                    {homePage.leadership.predecessorLabel[lang]}
+                  </p>
+                  <h3 className="mt-2 font-heading text-[24px] font-semibold leading-snug text-cream">
+                    {ashram.predecessor[lang]}
+                  </h3>
+                  <p className="mt-3 text-[12px] leading-6 text-cream/60">
+                    {homePage.leadership.predecessorNote[lang]}
+                  </p>
+                  <Link
+                    href={localizedPath(lang, "/mahant-ji")}
+                    className="mt-5 inline-flex items-center gap-2 text-[11px] text-gold-light underline decoration-gold/40 underline-offset-4 transition-colors hover:text-cream"
+                  >
+                    {homePage.leadership.profileLink[lang]}
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </article>
+
+            <article className="relative overflow-hidden rounded-3xl border border-gold/25 bg-cream p-6 text-maroon shadow-soft sm:p-8">
+              <div
+                className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full border border-gold/20"
+                aria-hidden="true"
+              />
+              <div
+                className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full border border-gold/10"
+                aria-hidden="true"
+              />
+              <div className="relative flex items-start justify-between gap-4">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full border border-gold/40 bg-gold/10 font-heading text-2xl text-saffron-deep">
+                  ॐ
+                </span>
+                <span className="rounded-full border border-gold/40 px-3 py-1 text-[9px] uppercase tracking-[0.16em] text-saffron-deep">
+                  {homePage.leadership.currentLabel[lang]}
+                </span>
+              </div>
+              <h3 className="relative mt-7 font-heading text-[28px] font-semibold leading-snug text-maroon sm:text-[32px]">
+                {ashram.spiritualHead[lang]}
+              </h3>
+              <p className="relative mt-3 max-w-md text-[12px] leading-6 text-muted">
+                {homePage.leadership.currentNote[lang]}
+              </p>
+              <div className="relative mt-7 flex flex-wrap items-center gap-4 border-t border-line pt-5">
+                <Link
+                  href={localizedPath(lang, "/spiritual-head")}
+                  className="inline-flex items-center gap-2 text-[11px] font-medium text-maroon underline decoration-gold/50 underline-offset-4 transition-colors hover:text-saffron-deep"
+                >
+                  {homePage.leadership.profileLink[lang]}
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
+                </Link>
+                <span className="text-[10px] text-muted/70">
+                  {ui.common.photoComingSoon[lang]}
+                </span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ SERVICES ============ */}
+      <section className="relative py-16 sm:py-24" id="services">
+        <div className="container-shell">
+          <SectionHeading
+            eyebrow={homePage.services.eyebrow[lang]}
+            title={homePage.services.title[lang]}
+            description={homePage.services.description[lang]}
+            action={localizedPath(lang, "/services")}
+            actionLabel={homePage.services.link[lang]}
+          />
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredServices.map((service, index) => (
+              <ServiceCard key={service.slug} lang={lang} service={service} index={index} />
+            ))}
+          </div>
+          <div className="mt-8 flex justify-center sm:hidden">
+            <ButtonLink href={localizedPath(lang, "/services")} variant="secondary">
+              {homePage.services.link[lang]}
+            </ButtonLink>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ EVENTS ============ */}
+      <section className="relative overflow-hidden border-b border-line/80 bg-cream-deep/45 py-16 sm:py-24" id="events">
+        <div className="container-shell">
+          <SectionHeading
+            eyebrow={homePage.events.eyebrow[lang]}
+            title={homePage.events.title[lang]}
+            description={homePage.events.description[lang]}
+            action={localizedPath(lang, "/events")}
+            actionLabel={homePage.events.link[lang]}
+          />
+          <div className="mt-12 grid gap-4 lg:grid-cols-3">
+            {featuredEvents.map((event, index) => (
+              <EventCard key={event.slug} lang={lang} event={event} featured={index === 0} />
+            ))}
+          </div>
+          <p className="mt-7 flex items-center gap-2 text-[11px] text-muted/80">
+            <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
+            {ui.common.noFakeContent[lang]}
+          </p>
+        </div>
+      </section>
+
+      {/* ============ GALLERY ============ */}
+      <section className="py-16 sm:py-24" id="gallery">
+        <div className="container-shell">
+          <SectionHeading
+            eyebrow={homePage.gallery.eyebrow[lang]}
+            title={homePage.gallery.title[lang]}
+            description={homePage.gallery.description[lang]}
+            action={localizedPath(lang, "/gallery")}
+            actionLabel={homePage.gallery.link[lang]}
+          />
+          <div className="mt-12">
+            <GalleryGrid lang={lang} items={homeGallery} preview limit={3} />
+          </div>
+        </div>
+      </section>
+
+      {/* ============ NEWS ============ */}
+      <section className="border-y border-line/80 bg-cream-deep/45 py-16 sm:py-24" id="news">
+        <div className="container-shell">
+          <SectionHeading
+            eyebrow={homePage.news.eyebrow[lang]}
+            title={homePage.news.title[lang]}
+            description={homePage.news.description[lang]}
+            action={localizedPath(lang, "/news")}
+            actionLabel={homePage.news.link[lang]}
+          />
+          <div className="mt-12 grid gap-4 lg:grid-cols-3">
+            {featuredNews.map((item, index) => (
+              <NewsCard key={item.slug} lang={lang} item={item} featured={index === 0} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ SEVA ============ */}
+      <section className="relative overflow-hidden bg-maroon-deep py-16 text-cream sm:py-24" id="seva">
+        <div className="absolute inset-y-0 right-0 hidden w-[48%] lg:block" aria-hidden="true">
+          <Image
+            src="/images/seva-detail.webp"
+            alt=""
+            fill
+            sizes="48vw"
+            className="object-cover opacity-35"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-maroon-deep via-maroon-deep/70 to-maroon-deep/35" />
+          <div className="absolute inset-0 bg-gradient-to-t from-maroon-deep via-transparent to-maroon-deep/40" />
+        </div>
+        <div className="container-shell relative">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-3">
+              <span className="h-px w-9 bg-gold/60" aria-hidden="true" />
+              <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-gold-light">
+                {homePage.seva.eyebrow[lang]}
+              </p>
+            </div>
+            <h2 className="mt-5 text-balance font-heading text-3xl font-semibold leading-tight text-cream sm:text-4xl lg:text-[2.8rem]">
+              {homePage.seva.title[lang]}
+            </h2>
+            <p className="mt-5 max-w-xl text-[14px] leading-8 text-cream/65">
+              {homePage.seva.description[lang]}
+            </p>
+            <ul className="mt-7 space-y-3">
+              {homePage.seva.bullets[lang].map((item) => (
+                <li key={item} className="flex items-start gap-3 text-[12px] leading-6 text-cream/70">
+                  <span className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-gold/40 text-gold-light">
+                    <Check className="h-2.5 w-2.5" strokeWidth={2.4} aria-hidden="true" />
+                  </span>
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <ButtonLink href={localizedPath(lang, "/donate")} variant="gold">
+                {homePage.seva.primaryCta[lang]}
+              </ButtonLink>
+              <ButtonLink href={localizedPath(lang, "/contact")} variant="light" showArrow={false}>
+                {homePage.seva.secondaryCta[lang]}
+              </ButtonLink>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ QUOTE ============ */}
+      <section className="relative overflow-hidden py-16 sm:py-24">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-20 [background:repeating-conic-gradient(from_0deg_at_50%_120%,rgba(255,248,234,0.22)_0deg_1deg,transparent_1deg_8deg)]"
+          aria-hidden="true"
+        />
+        <div className="container-shell relative text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-cream/30 bg-cream/10 font-heading text-2xl text-gold-light">
+            ॐ
+          </span>
+          <blockquote className="mx-auto mt-6 max-w-4xl">
+            <p className="text-balance font-heading text-[clamp(1.5rem,3.5vw,2.5rem)] font-medium leading-[1.5] text-cream">
+              {homePage.quote.sanskrit}
+            </p>
+            <p className="mt-3 text-[10px] uppercase tracking-[0.22em] text-cream/50">
+              {homePage.quote.transliteration}
+            </p>
+          </blockquote>
+          <Ornament light className="mx-auto mt-7 max-w-md opacity-70" />
+          <p className="mx-auto mt-4 max-w-xl text-[13px] leading-7 text-cream/70">
+            {homePage.quote.translation[lang]}
+          </p>
+        </div>
+      </section>
+
+      {/* ============ VISIT CTA ============ */}
+      <VisitCta lang={lang} />
+    </>
+  );
+}

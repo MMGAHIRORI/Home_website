@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Maharshi Mangal Giri Ashram">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7A34B"/>
+      <stop offset="100%" stop-color="#B94B12"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#FFF8EA"/>
+  <circle cx="32" cy="32" r="28" fill="none" stroke="#D6A64F" stroke-width="1.4"/>
+  <circle cx="32" cy="32" r="25" fill="none" stroke="#702B2B" stroke-width="0.8" opacity="0.5"/>
+  <g fill="none" stroke="#702B2B" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 19v29" stroke-width="2.6"/>
+    <path d="M23.5 27c0-6 2.2-9.6 8.5-13.5 6.3 3.9 8.5 7.5 8.5 13.5" stroke-width="2.1"/>
+    <path d="M23.5 27V16.5" stroke-width="2.1"/>
+    <path d="M40.5 27V16.5" stroke-width="2.1"/>
+    <path d="M32 12.5V8" stroke-width="2.1"/>
+  </g>
+  <path d="M32 38c4 3.2 5.2 7.2 0 11.2C26.8 45.2 28 41.2 32 38Z" fill="url(#g)"/>
+  <path d="M21 47c7-2.8 12-1.8 17 1.5 5-3.3 10-4.3 17-1.5" fill="none" stroke="#D6A64F" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

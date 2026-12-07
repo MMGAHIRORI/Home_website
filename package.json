@@ -1,0 +1,38 @@
+{
+  "name": "maharshi-mangal-giri-ashram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Official website of Maharshi Mangal Giri Ashram, Ahirori, Hardoi, Uttar Pradesh.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "prepare:assets": "node scripts/prepare-assets.mjs",
+    "generate:og": "node scripts/generate-og.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.2.5",
+    "@fontsource/noto-sans-devanagari": "^5.2.5",
+    "@fontsource/noto-serif-devanagari": "^5.2.5",
+    "@fontsource/poppins": "^5.2.5",
+    "@supabase/supabase-js": "^2.120.0",
+    "lucide-react": "^0.468.0",
+    "next": "16.4.6",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "resend": "^6.41.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "sharp": "^0.33.5",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2"
+  }
+}

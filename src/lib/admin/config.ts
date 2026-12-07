@@ -1,0 +1,311 @@
+export type AdminFieldType =
+  | "text"
+  | "email"
+  | "url"
+  | "textarea"
+  | "lines"
+  | "date"
+  | "select"
+  | "number"
+  | "boolean"
+  | "image";
+
+export interface AdminField {
+  name: string;
+  label: string;
+  type: AdminFieldType;
+  required?: boolean;
+  placeholder?: string;
+  help?: string;
+  options?: { value: string; label: string }[];
+  wide?: boolean;
+}
+
+export interface AdminCollection {
+  key: string;
+  table: string;
+  label: string;
+  singular: string;
+  description: string;
+  listFields: { name: string; label: string }[];
+  fields: AdminField[];
+  supportsCreate: boolean;
+  supportsDelete: boolean;
+  singleton?: boolean;
+}
+
+export const collections: AdminCollection[] = [
+  {
+    key: "events",
+    table: "events",
+    label: "Events",
+    singular: "Event",
+    description:
+      "Programmes shown on the public events page. Publish a date only when it has been confirmed by the Ashram.",
+    listFields: [
+      { name: "title_en", label: "Title" },
+      { name: "slug", label: "Slug" },
+      { name: "status", label: "Status" },
+      { name: "published", label: "Published" },
+    ],
+    fields: [
+      { name: "slug", label: "URL slug", type: "text", required: true, placeholder: "shivpuran-katha-yagya" },
+      { name: "title_hi", label: "Title — Hindi", type: "text", required: true },
+      { name: "title_en", label: "Title — English", type: "text", required: true },
+      { name: "summary_hi", label: "Summary — Hindi", type: "textarea", required: true },
+      { name: "summary_en", label: "Summary — English", type: "textarea", required: true },
+      { name: "description_hi", label: "Description — Hindi", type: "lines", help: "One paragraph per line." },
+      { name: "description_en", label: "Description — English", type: "lines", help: "One paragraph per line." },
+      { name: "date_iso", label: "Confirmed date", type: "date", help: "Leave blank until the Ashram confirms a date." },
+      { name: "date_note_hi", label: "Date note — Hindi", type: "text", placeholder: "तिथि की घोषणा शीघ्र" },
+      { name: "date_note_en", label: "Date note — English", type: "text", placeholder: "Date to be announced" },
+      { name: "location_hi", label: "Location — Hindi", type: "text" },
+      { name: "location_en", label: "Location — English", type: "text" },
+      {
+        name: "status",
+        label: "Status",
+        type: "select",
+        options: [
+          { value: "upcoming", label: "Upcoming" },
+          { value: "past", label: "Past" },
+        ],
+      },
+      { name: "image", label: "Image path", type: "text", placeholder: "/images/example.webp", help: "Use a file that exists in public/ or a full image URL." },
+      { name: "featured", label: "Featured", type: "boolean" },
+      { name: "published", label: "Published", type: "boolean", help: "Drafts stay hidden from the public API." },
+    ],
+    supportsCreate: true,
+    supportsDelete: true,
+  },
+  {
+    key: "news",
+    table: "news",
+    label: "Announcements",
+    singular: "Announcement",
+    description:
+      "Notices shown on the public news page. Never invent dates or event details.",
+    listFields: [
+      { name: "title_en", label: "Title" },
+      { name: "slug", label: "Slug" },
+      { name: "published_at", label: "Date" },
+      { name: "published", label: "Published" },
+    ],
+    fields: [
+      { name: "slug", label: "URL slug", type: "text", required: true },
+      { name: "title_hi", label: "Title — Hindi", type: "text", required: true },
+      { name: "title_en", label: "Title — English", type: "text", required: true },
+      { name: "excerpt_hi", label: "Excerpt — Hindi", type: "textarea", required: true },
+      { name: "excerpt_en", label: "Excerpt — English", type: "textarea", required: true },
+      { name: "body_hi", label: "Body — Hindi", type: "lines", help: "One paragraph per line." },
+      { name: "body_en", label: "Body — English", type: "lines", help: "One paragraph per line." },
+      { name: "category_hi", label: "Category — Hindi", type: "text", placeholder: "आश्रम सूचना" },
+      { name: "category_en", label: "Category — English", type: "text", placeholder: "Ashram notice" },
+      { name: "published_at", label: "Publication date", type: "date", help: "Optional. Only add a real publication date." },
+      { name: "image", label: "Image path", type: "text", placeholder: "/images/example.webp" },
+      { name: "featured", label: "Featured", type: "boolean" },
+      { name: "published", label: "Published", type: "boolean" },
+    ],
+    supportsCreate: true,
+    supportsDelete: true,
+  },
+  {
+    key: "gallery",
+    table: "gallery_items",
+    label: "Gallery",
+    singular: "Gallery image",
+    description:
+      "Authentic Ashram photographs only. Never replace a religious personality with a generated or substituted face.",
+    listFields: [
+      { name: "caption_en", label: "Caption" },
+      { name: "category", label: "Category" },
+      { name: "src", label: "File" },
+      { name: "published", label: "Published" },
+    ],
+    fields: [
+      { name: "src", label: "Image path or URL", type: "text", required: true, placeholder: "/images/example.webp" },
+      { name: "alt_hi", label: "Alt text — Hindi", type: "text", required: true },
+      { name: "alt_en", label: "Alt text — English", type: "text", required: true },
+      { name: "caption_hi", label: "Caption — Hindi", type: "text", required: true },
+      { name: "caption_en", label: "Caption — English", type: "text", required: true },
+      {
+        name: "category",
+        label: "Category",
+        type: "select",
+        options: [
+          { value: "mahant", label: "Spiritual tradition" },
+          { value: "darshan", label: "Darshan & Aarti" },
+          { value: "festivals", label: "Festivals" },
+          { value: "katha", label: "Katha" },
+          { value: "bhandara", label: "Bhandara" },
+          { value: "ashram", label: "Ashram" },
+          { value: "videos", label: "Videos" },
+        ],
+      },
+      { name: "width", label: "Width (px)", type: "number" },
+      { name: "height", label: "Height (px)", type: "number" },
+      { name: "sort_order", label: "Sort order", type: "number", help: "Lower numbers appear first." },
+      { name: "published", label: "Published", type: "boolean" },
+    ],
+    supportsCreate: true,
+    supportsDelete: true,
+  },
+  {
+    key: "settings",
+    table: "site_settings",
+    label: "Settings",
+    singular: "Site settings",
+    description:
+      "Public contact details and map settings. Changes take effect on the next public site rebuild or revalidation.",
+    listFields: [],
+    fields: [
+      { name: "phone", label: "Phone (display)", type: "text" },
+      { name: "phone_href", label: "Phone (dialling)", type: "text", help: "Digits with country code, e.g. +919580094376" },
+      { name: "email", label: "Email", type: "email" },
+      { name: "whatsapp_href", label: "WhatsApp link", type: "url" },
+      { name: "address_hi", label: "Address — Hindi", type: "text" },
+      { name: "address_en", label: "Address — English", type: "text" },
+      { name: "location_line_hi", label: "Location line — Hindi", type: "text" },
+      { name: "location_line_en", label: "Location line — English", type: "text" },
+      { name: "map_query", label: "Google Maps search query", type: "text" },
+      { name: "map_embed_url", label: "Google Maps embed URL", type: "url" },
+    ],
+    supportsCreate: false,
+    supportsDelete: false,
+    singleton: true,
+  },
+  {
+    key: "homepage",
+    table: "homepage_content",
+    label: "Homepage",
+    singular: "Homepage section",
+    description:
+      "Edit homepage hero text, pillars, services, events, gallery, news, seva and contact sections. This is a single editable record.",
+    listFields: [
+      { name: "section_key", label: "Section" },
+      { name: "title_hi", label: "Title — Hindi" },
+      { name: "title_en", label: "Title — English" },
+      { name: "published", label: "Published" },
+    ],
+    fields: [
+      { name: "section_key", label: "Section key", type: "text", required: true, placeholder: "hero, pillars, services, events, gallery, news, seva, contact" },
+      { name: "title_hi", label: "Title — Hindi", type: "text" },
+      { name: "title_en", label: "Title — English", type: "text" },
+      { name: "subtitle_hi", label: "Subtitle — Hindi", type: "textarea" },
+      { name: "subtitle_en", label: "Subtitle — English", type: "textarea" },
+      { name: "body_hi", label: "Body — Hindi", type: "lines", help: "One paragraph per line." },
+      { name: "body_en", label: "Body — English", type: "lines", help: "One paragraph per line." },
+      { name: "cta_label_hi", label: "CTA label — Hindi", type: "text" },
+      { name: "cta_label_en", label: "CTA label — English", type: "text" },
+      { name: "cta_href_hi", label: "CTA href — Hindi", type: "url" },
+      { name: "cta_href_en", label: "CTA href — English", type: "url" },
+      { name: "image", label: "Image path", type: "text", placeholder: "/images/example.webp" },
+      { name: "published", label: "Published", type: "boolean" },
+    ],
+    supportsCreate: false,
+    supportsDelete: false,
+    singleton: false,
+  },
+  {
+    key: "mahant_profiles",
+    table: "mahant_profiles",
+    label: "Mahant Profiles",
+    singular: "Mahant profile",
+    description:
+      "Manage spiritual leader profile pages: Bramhaleen Shiv Giri Ji and Mahant Divyagiri Ji.",
+    listFields: [
+      { name: "title_hi", label: "Title — Hindi" },
+      { name: "title_en", label: "Title — English" },
+      { name: "slug", label: "Slug" },
+      { name: "published", label: "Published" },
+    ],
+    fields: [
+      { name: "slug", label: "URL slug", type: "text", required: true, placeholder: "mahant-ji" },
+      { name: "title_hi", label: "Title — Hindi", type: "text", required: true },
+      { name: "title_en", label: "Title — English", type: "text", required: true },
+      { name: "subtitle_hi", label: "Subtitle — Hindi", type: "text" },
+      { name: "subtitle_en", label: "Subtitle — English", type: "text" },
+      { name: "body_hi", label: "Body — Hindi", type: "lines", help: "One paragraph per line." },
+      { name: "body_en", label: "Body — English", type: "lines", help: "One paragraph per line." },
+      { name: "image", label: "Image path", type: "text", placeholder: "/images/example.webp" },
+      { name: "image_alt_hi", label: "Image alt — Hindi", type: "text" },
+      { name: "image_alt_en", label: "Image alt — English", type: "text" },
+      { name: "cta_label_hi", label: "CTA label — Hindi", type: "text" },
+      { name: "cta_label_en", label: "CTA label — English", type: "text" },
+      { name: "cta_href_hi", label: "CTA href — Hindi", type: "url" },
+      { name: "cta_href_en", label: "CTA href — English", type: "url" },
+      { name: "published", label: "Published", type: "boolean" },
+    ],
+    supportsCreate: true,
+    supportsDelete: true,
+  },
+  {
+    key: "temples",
+    table: "temples",
+    label: "Temples",
+    singular: "Temple",
+    description:
+      "Manage the sacred temples within the Ashram campus shown on the Temples page.",
+    listFields: [
+      { name: "name_hi", label: "Name — Hindi" },
+      { name: "name_en", label: "Name — English" },
+      { name: "slug", label: "Slug" },
+      { name: "is_main", label: "Main temple" },
+      { name: "published", label: "Published" },
+    ],
+    fields: [
+      { name: "slug", label: "URL slug", type: "text", required: true, placeholder: "baba-bhuthnath-darbar" },
+      { name: "name_hi", label: "Name — Hindi", type: "text", required: true },
+      { name: "name_en", label: "Name — English", type: "text", required: true },
+      { name: "category_hi", label: "Category — Hindi", type: "text" },
+      { name: "category_en", label: "Category — English", type: "text" },
+      { name: "description_hi", label: "Description — Hindi", type: "lines", help: "One paragraph per line." },
+      { name: "description_en", label: "Description — English", type: "lines", help: "One paragraph per line." },
+      { name: "darshan_hi", label: "Darshan timing — Hindi", type: "text" },
+      { name: "darshan_en", label: "Darshan timing — English", type: "text" },
+      { name: "aarti_hi", label: "Aarti timing — Hindi", type: "text" },
+      { name: "aarti_en", label: "Aarti timing — English", type: "text" },
+      { name: "image", label: "Image path", type: "text", placeholder: "/images/example.webp" },
+      { name: "image_alt_hi", label: "Image alt — Hindi", type: "text" },
+      { name: "image_alt_en", label: "Image alt — English", type: "text" },
+      { name: "is_main", label: "Main temple", type: "boolean" },
+      { name: "published", label: "Published", type: "boolean" },
+    ],
+    supportsCreate: true,
+    supportsDelete: true,
+  },
+  {
+    key: "donations",
+    table: "donations",
+    label: "Donations & Seva",
+    singular: "Donation purpose",
+    description:
+      "Manage donation purposes and seva opportunities shown on the Donation & Seva page.",
+    listFields: [
+      { name: "title_hi", label: "Title — Hindi" },
+      { name: "title_en", label: "Title — English" },
+      { name: "slug", label: "Slug" },
+      { name: "published", label: "Published" },
+    ],
+    fields: [
+      { name: "slug", label: "URL slug", type: "text", required: true, placeholder: "bhandara-annadan" },
+      { name: "title_hi", label: "Title — Hindi", type: "text", required: true },
+      { name: "title_en", label: "Title — English", type: "text", required: true },
+      { name: "category_hi", label: "Category — Hindi", type: "text", placeholder: "भंडारा, अन्नदान, सेवा" },
+      { name: "category_en", label: "Category — English", type: "text", placeholder: "Bhandara, Annadan, Seva" },
+      { name: "description_hi", label: "Description — Hindi", type: "lines", help: "One paragraph per line." },
+      { name: "description_en", label: "Description — English", type: "lines", help: "One paragraph per line." },
+      { name: "cta_label_hi", label: "CTA label — Hindi", type: "text" },
+      { name: "cta_label_en", label: "CTA label — English", type: "text" },
+      { name: "cta_href_hi", label: "CTA href — Hindi", type: "url" },
+      { name: "cta_href_en", label: "CTA href — English", type: "url" },
+      { name: "image", label: "Image path", type: "text", placeholder: "/images/example.webp" },
+      { name: "published", label: "Published", type: "boolean" },
+    ],
+    supportsCreate: true,
+    supportsDelete: true,
+  },
+];
+
+export function getCollection(key: string): AdminCollection | undefined {
+  return collections.find((collection) => collection.key === key);
+}
