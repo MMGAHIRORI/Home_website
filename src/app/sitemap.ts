@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { events } from "@/content/events";
 import { news } from "@/content/news";
 import { services } from "@/content/services";
+import { temples } from "@/content/temples";
 import { siteUrl } from "@/lib/site";
 
 const staticPaths = [
@@ -52,5 +53,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry(`/news/${item.slug}`, 0.6),
   );
 
-  return [...pages, ...servicePages, ...eventPages, ...newsPages];
+  const templePages: MetadataRoute.Sitemap = temples.map((temple) =>
+    entry(`/temples/${temple.slug}`, 0.7),
+  );
+
+  return [...pages, ...servicePages, ...templePages, ...eventPages, ...newsPages];
 }

@@ -266,7 +266,11 @@ export default async function HomePage({
                 <div className="relative aspect-square overflow-hidden rounded-2xl border border-gold/20">
                   <Image
                     src="/images/portrait-shiv-giri-square.webp"
-                    alt={homePageData.portraitAlt[lang]}
+                    alt={
+                      lang === "hi"
+                        ? "ब्रह्मलीन श्री शिवगिरि जी महाराज का छायाचित्र"
+                        : "A portrait of Bramhaleen Shiv Giri Ji Maharaj"
+                    }
                     fill
                     sizes="(max-width: 640px) 85vw, 18rem"
                     className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
@@ -463,7 +467,7 @@ export default async function HomePage({
       </section>
 
       {/* ============ QUOTE ============ */}
-      <section className="relative overflow-hidden py-16 sm:py-24">
+      <section className="relative overflow-hidden border-t border-gold/20 bg-maroon py-16 text-cream sm:py-24">
         <div
           className="pointer-events-none absolute inset-0 opacity-20 [background:repeating-conic-gradient(from_0deg_at_50%_120%,rgba(255,248,234,0.22)_0deg_1deg,transparent_1deg_8deg)]"
           aria-hidden="true"

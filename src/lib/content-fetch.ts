@@ -1,5 +1,3 @@
-"use server";
-
 import type {
   AshramEvent,
   EventStatus,
@@ -62,6 +60,15 @@ function localizedLines(hi: unknown, en: unknown): Localized<string[]> | null {
   return {
     hi: hiLines.length > 0 ? hiLines : enLines,
     en: enLines.length > 0 ? enLines : hiLines,
+  };
+}
+
+function joinedLines(hi: unknown, en: unknown): Localized | null {
+  const grouped = localizedLines(hi, en);
+  if (!grouped) return null;
+  return {
+    hi: grouped.hi.join("\n\n"),
+    en: grouped.en.join("\n\n"),
   };
 }
 
@@ -571,7 +578,7 @@ export async function getAboutPage(lang: Lang) {
           pair(rowsBySection.mission?.title_hi, rowsBySection.mission?.title_en) ??
           aboutPage.mission.title,
         text:
-          pair(rowsBySection.mission?.body_hi, rowsBySection.mission?.body_en) ??
+          joinedLines(rowsBySection.mission?.body_hi, rowsBySection.mission?.body_en) ??
           aboutPage.mission.text,
       },
       vision: {
@@ -579,7 +586,7 @@ export async function getAboutPage(lang: Lang) {
           pair(rowsBySection.vision?.title_hi, rowsBySection.vision?.title_en) ??
           aboutPage.vision.title,
         text:
-          pair(rowsBySection.vision?.body_hi, rowsBySection.vision?.body_en) ??
+          joinedLines(rowsBySection.vision?.body_hi, rowsBySection.vision?.body_en) ??
           aboutPage.vision.text,
       },
       significance: {

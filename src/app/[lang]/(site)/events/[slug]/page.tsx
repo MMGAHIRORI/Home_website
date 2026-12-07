@@ -19,7 +19,7 @@ import { VisitCta } from "@/components/VisitCta";
 import { events } from "@/content/events";
 import { getEvents } from "@/lib/content-fetch";
 import { localizedPath, siteUrl } from "@/lib/site";
-import { pageMetadata } from "@/lib/seo";
+import { absoluteUrl, pageMetadata } from "@/lib/seo";
 import { ui } from "@/lib/ui";
 import { assertLang, formatDate } from "@/lib/utils";
 
@@ -73,7 +73,7 @@ export default async function EventDetailPage({
     inLanguage: lang === "hi" ? "hi-IN" : "en-IN",
     isPartOf: { "@id": `${siteUrl}/#website` },
     about: { "@id": `${siteUrl}/#ashram` },
-    ...(event.image ? { primaryImageOfPage: `${siteUrl}${event.image}` } : {}),
+    ...(event.image ? { primaryImageOfPage: absoluteUrl(event.image) } : {}),
   };
 
   return (

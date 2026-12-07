@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import type { Lang, Localized } from "./types";
-import { ashram, siteUrl } from "./site";
+import type { Lang, Localized, SiteSettings } from "./types";
+import { ashram, settings as defaultSettings, siteUrl } from "./site";
 
 export function absoluteUrl(path = "/"): string {
+  if (/^https?:\/\//i.test(path)) return path;
   const clean = path.startsWith("/") ? path : `/${path}`;
   return `${siteUrl}${clean === "/" ? "" : clean}`;
 }
@@ -32,9 +33,7 @@ export function pageMetadata({
   noIndex = false,
 }: PageMetadataInput): Metadata {
   const url = localizedUrl(lang, path);
-  const alternateLang = lang === "hi" ? "en" : "hi";
-  const alternateUrl = localizedUrl(alternateLang, path);
-  const imageUrl = image.startsWith("http") ? image : absoluteUrl(image);
+  const imageUrl = absoluteUrl(image);
   const siteName = ashram.name[lang];
   const fullTitle = title.includes(siteName) ? title : `${title} | ${siteName}`;
 
@@ -82,11 +81,15 @@ export function t(lang: Lang, value: Localized): string {
   return value[lang];
 }
 
-export function organizationSchema(lang: Lang) {
+export function organizationSchema(
+  lang: Lang,
+  siteSettings: SiteSettings = defaultSettings,
+) {
   const socials: string[] = [
-    // Only include links that have been configured. Empty placeholders are
-    // deliberately omitted rather than pointing to unofficial accounts.
-  ];
+    siteSettings.socials.youtube,
+    siteSettings.socials.facebook,
+    siteSettings.socials.instagram,
+  ].filter(Boolean);
 
   return {
     "@context": "https://schema.org",
@@ -101,8 +104,8 @@ export function organizationSchema(lang: Lang) {
     url: localizedUrl(lang, "/"),
     logo: absoluteUrl("/brand/icon-512.png"),
     image: absoluteUrl("/brand/og-cover.jpg"),
-    telephone: "+91-9580094376",
-    email: "mmgahirori@gmail.com",
+    telephone: siteSettings.phoneHref,
+    email: siteSettings.email,
     address: {
       "@type": "PostalAddress",
       addressLocality: "Ahirori",

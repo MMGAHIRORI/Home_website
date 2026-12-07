@@ -22,6 +22,7 @@ import {
   whatsappLink,
 } from "@/lib/site";
 import { faqSchema, pageMetadata } from "@/lib/seo";
+import { siteUrl } from "@/lib/site";
 import { ui } from "@/lib/ui";
 import { assertLang } from "@/lib/utils";
 
@@ -60,7 +61,7 @@ export default async function ContactPage({
     name: contactPage.title[lang],
     description: contactPage.description[lang],
     inLanguage: lang === "hi" ? "hi-IN" : "en-IN",
-    mainEntity: { "@id": "https://schema.org/HinduTemple" },
+    mainEntity: { "@id": `${siteUrl}/#ashram` },
   };
 
   const faqs = contactPage.faqs.map((faq) => ({

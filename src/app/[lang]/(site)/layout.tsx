@@ -31,7 +31,7 @@ export default async function SiteLayout({
       </main>
       <Footer lang={lang} siteSettings={siteSettings} />
       <FloatingActions lang={lang} siteSettings={siteSettings} />
-      <JsonLd data={[organizationSchema(lang), websiteSchema(lang)]} />
+      <JsonLd data={[organizationSchema(lang, siteSettings), websiteSchema(lang)]} />
     </div>
   );
 }

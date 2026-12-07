@@ -84,7 +84,7 @@ export default async function DonatePage({
         <div className="container-shell grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
           <div>
             <SectionHeading
-              eyebrow={donatePage.intro.title[lang] && "सेवा एवं दान"}
+              eyebrow={donatePage.eyebrow[lang]}
               title={donatePage.intro.title[lang]}
             />
             <div className="prose-ashram mt-7">
@@ -174,8 +174,9 @@ export default async function DonatePage({
       <section id="donation-process" className="border-y border-line/80 bg-maroon-deep text-cream py-16 sm:py-24">
         <div className="container-shell">
           <SectionHeading
-            eyebrow={donatePage.process.title[lang]}
+            eyebrow={lang === "hi" ? "प्रक्रिया" : "Process"}
             title={donatePage.process.title[lang]}
+            light
           />
           <div className="mt-12 grid gap-6 sm:grid-cols-3">
             {donatePage.process.steps[lang].map((step, index) => (
@@ -200,7 +201,7 @@ export default async function DonatePage({
         <div className="container-shell">
           <div className="rounded-3xl border border-line bg-cream-light p-8 text-center">
             <SectionHeading
-              eyebrow={donatePage.transparency.title[lang]}
+              eyebrow={lang === "hi" ? "पारदर्शिता" : "Transparency"}
               title={donatePage.transparency.title[lang]}
             />
             <p className="mt-6 max-w-2xl mx-auto text-[13px] leading-7 text-muted">
@@ -295,7 +296,10 @@ export default async function DonatePage({
           </div>
 
           <div>
-            <DonateForm lang={lang} />
+            <DonateForm
+              lang={lang}
+              purposes={sevaPurposes.map((purpose) => purpose.title[lang])}
+            />
           </div>
         </div>
       </section>

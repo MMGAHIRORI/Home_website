@@ -18,7 +18,7 @@ import {
 } from "@/content/gallery";
 import { getGalleryItems } from "@/lib/content-fetch";
 import { localizedPath, siteUrl } from "@/lib/site";
-import { pageMetadata } from "@/lib/seo";
+import { absoluteUrl, pageMetadata } from "@/lib/seo";
 import { ui } from "@/lib/ui";
 import { assertLang } from "@/lib/utils";
 
@@ -63,7 +63,7 @@ export default async function GalleryPage({
     isPartOf: { "@id": `${siteUrl}/#website` },
     associatedMedia: galleryItems.map((item) => ({
       "@type": "ImageObject",
-      contentUrl: `${siteUrl}${item.src}`,
+      contentUrl: absoluteUrl(item.src),
       name: item.caption[lang],
       description: item.alt[lang],
       width: item.width,

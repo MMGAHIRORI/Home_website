@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   AlertCircle,
-  ArrowRight,
   Check,
   Info,
   Loader2,
@@ -12,21 +11,29 @@ import {
 import { donatePage } from "@/content/pages";
 import type { Lang } from "@/lib/types";
 
-export function DonateForm({ lang }: { lang: Lang }) {
+export function DonateForm({
+  lang,
+  purposes,
+}: {
+  lang: Lang;
+  purposes?: string[];
+}) {
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [thankYouSent, setThankYouSent] = useState(false);
+  const purposeOptions = purposes && purposes.length > 0 ? purposes : donatePage.purposes[lang];
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage("");
-    setStatus("sending");
 
-    const formData = new FormData(event.currentTarget);
-    const name = formData.get("name") as string;
-    const email = formData.get("email") as string;
-    const phone = formData.get("phone") as string;
-    const purpose = formData.get("purpose") as string;
-    const message = formData.get("message") as string;
+    const formEl = event.currentTarget;
+    const formData = new FormData(formEl);
+    const name = String(formData.get("name") ?? "");
+    const email = String(formData.get("email") ?? "");
+    const phone = String(formData.get("phone") ?? "");
+    const purpose = String(formData.get("purpose") ?? "");
+    const message = String(formData.get("message") ?? "");
 
     if (!name.trim() || !email.trim() || !purpose.trim() || !message.trim()) {
       setStatus("error");
@@ -37,6 +44,28 @@ export function DonateForm({ lang }: { lang: Lang }) {
       );
       return;
     }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setStatus("error");
+      setErrorMessage(
+        lang === "hi"
+          ? "कृपया मान्य ईमेल पता दर्ज करें।"
+          : "Please enter a valid email address.",
+      );
+      return;
+    }
+
+    if (message.trim().length < 10) {
+      setStatus("error");
+      setErrorMessage(
+        lang === "hi"
+          ? "कृपया कम से कम 10 अक्षरों का संदेश लिखें।"
+          : "Please write a message of at least 10 characters.",
+      );
+      return;
+    }
+
+    setStatus("sending");
 
     try {
       const response = await fetch("/api/donate-inquiry", {
@@ -54,9 +83,23 @@ export function DonateForm({ lang }: { lang: Lang }) {
         );
         return;
       }
+      if (response.status === 429) {
+        setStatus("error");
+        setErrorMessage(
+          lang === "hi"
+            ? "बहुत अधिक अनुरोध भेजे गए हैं। कृपया कुछ समय बाद पुनः प्रयास करें।"
+            : "Too many enquiries sent. Please try again after a few minutes.",
+        );
+        return;
+      }
       if (!response.ok) {
         throw new Error("Request failed");
       }
+      const result = (await response.json().catch(() => ({}))) as {
+        thankYouEmailSent?: boolean;
+      };
+      setThankYouSent(Boolean(result.thankYouEmailSent));
+      formEl.reset();
       setStatus("success");
     } catch {
       setStatus("error");
@@ -91,9 +134,13 @@ export function DonateForm({ lang }: { lang: Lang }) {
           <div className="flex items-start gap-3">
             <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#3f7b56]" strokeWidth={1.8} aria-hidden="true" />
             <p className="text-[13px] leading-6 text-[#2f5c40]">
-              {lang === "hi"
-                ? "धन्यवाद। आपकी पूछताछ आश्रम तक पहुँच गई है।"
-                : "Thank you. Your enquiry has reached the Ashram."}
+              {thankYouSent
+                ? lang === "hi"
+                  ? "धन्यवाद। आपकी पूछताछ आश्रम तक पहुँच गई है और आपके ईमेल पर एक धन्यवाद संदेश भेज दिया गया है।"
+                  : "Thank you. Your enquiry has reached the Ashram, and a thank-you email has been sent to your inbox."
+                : lang === "hi"
+                  ? "धन्यवाद। आपकी पूछताछ आश्रम तक पहुँच गई है।"
+                  : "Thank you. Your enquiry has reached the Ashram."}
             </p>
           </div>
         </div>
@@ -152,8 +199,8 @@ export function DonateForm({ lang }: { lang: Lang }) {
                     ? "एक उद्देश्य चुनें"
                     : "Select a purpose"}
                 </option>
-                {donatePage.purposes[lang].map((p, i) => (
-                  <option key={i} value={p}>
+                {purposeOptions.map((p, i) => (
+                  <option key={`${p}-${i}`} value={p}>
                     {p}
                   </option>
                 ))}

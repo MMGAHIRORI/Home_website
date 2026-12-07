@@ -4,6 +4,8 @@ import { z } from "zod";
 import { Resend } from "resend";
 import { createClient } from "@supabase/supabase-js";
 
+import { settings } from "@/lib/site";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -93,8 +95,10 @@ export async function POST(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   const resendKey = process.env.RESEND_API_KEY?.trim();
-  const toEmail = process.env.CONTACT_TO_EMAIL?.trim();
-  const fromEmail = process.env.CONTACT_FROM_EMAIL?.trim();
+  const toEmail = process.env.CONTACT_TO_EMAIL?.trim() || settings.email;
+  const fromEmail =
+    process.env.CONTACT_FROM_EMAIL?.trim() ||
+    "Maharshi Mangal Giri Ashram <onboarding@resend.dev>";
 
   const canStore = Boolean(supabaseUrl && supabaseServiceKey);
   const canEmail = Boolean(resendKey && toEmail && fromEmail);

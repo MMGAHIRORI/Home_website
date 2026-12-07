@@ -18,7 +18,7 @@ import { VisitCta } from "@/components/VisitCta";
 import { temples as staticTemples, templesPage } from "@/content/temples";
 import { getSiteSettings, getTemples } from "@/lib/content-fetch";
 import { localizedPath, mapsLink, siteUrl } from "@/lib/site";
-import { pageMetadata } from "@/lib/seo";
+import { absoluteUrl, pageMetadata } from "@/lib/seo";
 import { ui } from "@/lib/ui";
 import { assertLang } from "@/lib/utils";
 
@@ -85,7 +85,7 @@ export default async function TempleDetailPage({
       addressCountry: "IN",
     },
     telephone: siteSettings.phoneHref,
-    ...(temple.image ? { image: `${siteUrl}${temple.image}` } : {}),
+    ...(temple.image ? { image: absoluteUrl(temple.image) } : {}),
   };
 
   return (

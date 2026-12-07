@@ -158,7 +158,7 @@ export function AdminDashboard({
   );
 
   useEffect(() => {
-    let active = true;
+    let mounted = true;
     Promise.all(
       contentCollections.map(async (collection) => {
         try {
@@ -169,11 +169,11 @@ export function AdminDashboard({
         }
       }),
     ).then((entries) => {
-      if (!active) return;
+      if (!mounted) return;
       setCounts(Object.fromEntries(entries));
     });
     return () => {
-      active = false;
+      mounted = false;
     };
   }, [adapter, contentCollections, refreshKey]);
 
