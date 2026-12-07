@@ -25,16 +25,18 @@ import { PageHero } from "@/components/PageHero";
 import { SectionHeading } from "@/components/SectionHeading";
 import { ServiceCard } from "@/components/ServiceCard";
 import { VisitCta } from "@/components/VisitCta";
-import { homePage } from "@/content/pages";
-import { events } from "@/content/events";
-import { galleryItems } from "@/content/gallery";
-import { news } from "@/content/news";
+import {
+  getEvents,
+  getGalleryItems,
+  getHomePage,
+  getNews,
+  getSiteSettings,
+} from "@/lib/content-fetch";
 import { services } from "@/content/services";
 import {
   ashram,
   localizedPath,
   mapsLink,
-  settings,
   siteUrl,
   whatsappLink,
 } from "@/lib/site";
@@ -72,12 +74,6 @@ const pillarIcons = {
   heart: HeartHandshake,
 };
 
-const featuredServices = services.filter((service) =>
-  ["darshan", "puja", "yagya", "shivpuran-katha", "festivals", "bhandara"].includes(
-    service.slug,
-  ),
-);
-
 export default async function HomePage({
   params,
 }: {
@@ -85,11 +81,24 @@ export default async function HomePage({
 }) {
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
-  const featuredEvents = events.filter((event) => event.status === "upcoming").slice(0, 3);
-  const featuredNews = news.slice(0, 3);
-  const homeGallery = galleryItems
+  const homePageData = await getHomePage(lang);
+  const siteSettings = await getSiteSettings(lang);
+  const featuredEventsRaw = await getEvents(lang);
+  const featuredNewsRaw = await getNews(lang);
+  const homeGalleryRaw = await getGalleryItems(lang);
+
+  const featuredEvents = featuredEventsRaw
+    .filter((event) => event.status === "upcoming")
+    .slice(0, 3);
+  const featuredNews = featuredNewsRaw.slice(0, 3);
+  const homeGallery = homeGalleryRaw
     .filter((item) => item.category !== "festivals")
     .slice(0, 3);
+  const featuredServices = services.filter((service) =>
+    ["darshan", "puja", "yagya", "shivpuran-katha", "festivals", "bhandara"].includes(
+      service.slug,
+    ),
+  );
 
   const webPageSchema = {
     "@context": "https://schema.org",
@@ -97,7 +106,7 @@ export default async function HomePage({
     "@id": `${siteUrl}/#homepage-${lang}`,
     url: `${siteUrl}/${lang}`,
     name: `${ashram.name[lang]} — ${ashram.tagline[lang]}`,
-    description: homePage.subtitle[lang],
+    description: homePageData.subtitle[lang],
     inLanguage: lang === "hi" ? "hi-IN" : "en-IN",
     isPartOf: { "@id": `${siteUrl}/#website` },
     about: { "@id": `${siteUrl}/#ashram` },
@@ -128,19 +137,19 @@ export default async function HomePage({
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.16em] text-saffron-deep">
                 <MapPin className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
-                {homePage.eyebrow[lang]}
+                {homePageData.eyebrow[lang]}
               </span>
               <span className="text-[11px] font-medium tracking-[0.12em] text-gold-dark">
-                {homePage.sanskrit[lang]}
+                {homePageData.sanskrit[lang]}
               </span>
             </div>
 
             <h1 className="mt-7 max-w-3xl text-balance font-heading text-display-md font-semibold tracking-tight text-maroon sm:text-display-lg">
-              {homePage.title[lang]}
+              {homePageData.title[lang]}
             </h1>
 
             <p className="mt-6 max-w-2xl text-[15px] leading-8 text-muted sm:text-base">
-              {homePage.subtitle[lang]}
+              {homePageData.subtitle[lang]}
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -149,7 +158,7 @@ export default async function HomePage({
                 size="lg"
                 className="min-w-[9.5rem]"
               >
-                {homePage.primaryCta[lang]}
+                {homePageData.primaryCta[lang]}
               </ButtonLink>
               <ButtonLink
                 href={localizedPath(lang, "/about")}
@@ -157,19 +166,19 @@ export default async function HomePage({
                 size="lg"
                 showArrow={false}
               >
-                {homePage.secondaryCta[lang]}
+                {homePageData.secondaryCta[lang]}
               </ButtonLink>
               <Link
                 href={localizedPath(lang, "/contact")}
                 className="group inline-flex min-h-12 items-center gap-2 px-2 text-[13px] font-medium text-maroon transition-colors hover:text-saffron-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-4"
               >
-                {homePage.tertiaryCta[lang]}
+                {homePageData.tertiaryCta[lang]}
                 <ArrowRight className="h-4 w-4 text-gold-dark transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />
               </Link>
             </div>
 
             <div className="mt-12 grid max-w-2xl grid-cols-1 gap-0 border-y border-line/80 sm:grid-cols-3">
-              {homePage.pillars.map((pillar, index) => {
+              {homePageData.pillars.map((pillar, index) => {
                 const Icon = pillarIcons[pillar.icon];
                 return (
                   <div
@@ -192,7 +201,7 @@ export default async function HomePage({
 
             <div className="mt-7 flex items-center gap-3 text-[10px] uppercase tracking-[0.2em] text-muted/70">
               <span className="h-px w-8 bg-gold/60" aria-hidden="true" />
-              {homePage.scrollHint[lang]}
+              {homePageData.scrollHint[lang]}
               <ChevronDown className="h-3.5 w-3.5 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
             </div>
           </div>
@@ -209,8 +218,8 @@ export default async function HomePage({
             <div className="temple-arch relative overflow-hidden border-[6px] border-cream-light bg-cream-deep shadow-soft ring-1 ring-gold/40">
               <div className="relative aspect-[4/5]">
                 <Image
-                  src="/images/portrait-shiv-giri.webp"
-                  alt={homePage.portraitAlt[lang]}
+                  src="/images/baba-bhuthnath.webp"
+                  alt={homePageData.portraitAlt[lang] ?? (lang === "hi" ? "श्री बाबा भूतनाथ दरबार का पवित्र मंदिर" : "Shri Baba Bhuthnath Darbar — Sacred Temple")}
                   fill
                   priority
                   sizes="(max-width: 1024px) 90vw, 30rem"
@@ -219,10 +228,10 @@ export default async function HomePage({
                 <div className="absolute inset-0 bg-gradient-to-t from-maroon-deep/85 via-maroon-deep/10 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
                   <p className="text-[9px] font-medium uppercase tracking-[0.24em] text-gold-light">
-                    {homePage.portraitLabel[lang]}
+                    {homePageData.portraitLabel[lang] ?? (lang === "hi" ? "मुख्य मंदिर" : "Main Temple")}
                   </p>
                   <p className="mt-2 font-heading text-[20px] font-semibold leading-snug text-cream sm:text-[24px]">
-                    {homePage.portraitCaption[lang]}
+                    {homePageData.portraitCaption[lang] ?? (lang === "hi" ? "श्री बाबा भूतनाथ दरबार" : "Shri Baba Bhuthnath Darbar")}
                   </p>
                   <span className="mt-4 flex items-center gap-2 text-[10px] text-cream/60">
                     <span className="h-px w-7 bg-gold/70" aria-hidden="true" />
@@ -252,9 +261,9 @@ export default async function HomePage({
         />
         <div className="container-shell relative">
           <SectionHeading
-            eyebrow={homePage.leadership.eyebrow[lang]}
-            title={homePage.leadership.title[lang]}
-            description={homePage.leadership.description[lang]}
+            eyebrow={homePageData.leadership.eyebrow[lang]}
+            title={homePageData.leadership.title[lang]}
+            description={homePageData.leadership.description[lang]}
             light
           />
 
@@ -264,7 +273,7 @@ export default async function HomePage({
                 <div className="relative aspect-square overflow-hidden rounded-2xl border border-gold/20">
                   <Image
                     src="/images/portrait-shiv-giri-square.webp"
-                    alt={homePage.portraitAlt[lang]}
+                    alt={homePageData.portraitAlt[lang]}
                     fill
                     sizes="(max-width: 640px) 85vw, 18rem"
                     className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
@@ -273,19 +282,19 @@ export default async function HomePage({
                 </div>
                 <div className="px-2 pb-3 sm:px-0 sm:py-3 sm:pr-4">
                   <p className="text-[9px] uppercase tracking-[0.24em] text-gold-light">
-                    {homePage.leadership.predecessorLabel[lang]}
+                    {homePageData.leadership.predecessorLabel[lang]}
                   </p>
                   <h3 className="mt-2 font-heading text-[24px] font-semibold leading-snug text-cream">
                     {ashram.predecessor[lang]}
                   </h3>
                   <p className="mt-3 text-[12px] leading-6 text-cream/60">
-                    {homePage.leadership.predecessorNote[lang]}
+                    {homePageData.leadership.predecessorNote[lang]}
                   </p>
                   <Link
                     href={localizedPath(lang, "/mahant-ji")}
                     className="mt-5 inline-flex items-center gap-2 text-[11px] text-gold-light underline decoration-gold/40 underline-offset-4 transition-colors hover:text-cream"
                   >
-                    {homePage.leadership.profileLink[lang]}
+                    {homePageData.leadership.profileLink[lang]}
                     <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
                   </Link>
                 </div>
@@ -306,21 +315,21 @@ export default async function HomePage({
                   ॐ
                 </span>
                 <span className="rounded-full border border-gold/40 px-3 py-1 text-[9px] uppercase tracking-[0.16em] text-saffron-deep">
-                  {homePage.leadership.currentLabel[lang]}
+                  {homePageData.leadership.currentLabel[lang]}
                 </span>
               </div>
               <h3 className="relative mt-7 font-heading text-[28px] font-semibold leading-snug text-maroon sm:text-[32px]">
                 {ashram.spiritualHead[lang]}
               </h3>
               <p className="relative mt-3 max-w-md text-[12px] leading-6 text-muted">
-                {homePage.leadership.currentNote[lang]}
+                {homePageData.leadership.currentNote[lang]}
               </p>
               <div className="relative mt-7 flex flex-wrap items-center gap-4 border-t border-line pt-5">
                 <Link
                   href={localizedPath(lang, "/spiritual-head")}
                   className="inline-flex items-center gap-2 text-[11px] font-medium text-maroon underline decoration-gold/50 underline-offset-4 transition-colors hover:text-saffron-deep"
                 >
-                  {homePage.leadership.profileLink[lang]}
+                  {homePageData.leadership.profileLink[lang]}
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
                 </Link>
                 <span className="text-[10px] text-muted/70">
@@ -336,11 +345,11 @@ export default async function HomePage({
       <section className="relative py-16 sm:py-24" id="services">
         <div className="container-shell">
           <SectionHeading
-            eyebrow={homePage.services.eyebrow[lang]}
-            title={homePage.services.title[lang]}
-            description={homePage.services.description[lang]}
+            eyebrow={homePageData.services.eyebrow[lang]}
+            title={homePageData.services.title[lang]}
+            description={homePageData.services.description[lang]}
             action={localizedPath(lang, "/services")}
-            actionLabel={homePage.services.link[lang]}
+            actionLabel={homePageData.services.link[lang]}
           />
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {featuredServices.map((service, index) => (
@@ -349,7 +358,7 @@ export default async function HomePage({
           </div>
           <div className="mt-8 flex justify-center sm:hidden">
             <ButtonLink href={localizedPath(lang, "/services")} variant="secondary">
-              {homePage.services.link[lang]}
+              {homePageData.services.link[lang]}
             </ButtonLink>
           </div>
         </div>
@@ -359,11 +368,11 @@ export default async function HomePage({
       <section className="relative overflow-hidden border-b border-line/80 bg-cream-deep/45 py-16 sm:py-24" id="events">
         <div className="container-shell">
           <SectionHeading
-            eyebrow={homePage.events.eyebrow[lang]}
-            title={homePage.events.title[lang]}
-            description={homePage.events.description[lang]}
+            eyebrow={homePageData.events.eyebrow[lang]}
+            title={homePageData.events.title[lang]}
+            description={homePageData.events.description[lang]}
             action={localizedPath(lang, "/events")}
-            actionLabel={homePage.events.link[lang]}
+            actionLabel={homePageData.events.link[lang]}
           />
           <div className="mt-12 grid gap-4 lg:grid-cols-3">
             {featuredEvents.map((event, index) => (
@@ -381,11 +390,11 @@ export default async function HomePage({
       <section className="py-16 sm:py-24" id="gallery">
         <div className="container-shell">
           <SectionHeading
-            eyebrow={homePage.gallery.eyebrow[lang]}
-            title={homePage.gallery.title[lang]}
-            description={homePage.gallery.description[lang]}
+            eyebrow={homePageData.gallery.eyebrow[lang]}
+            title={homePageData.gallery.title[lang]}
+            description={homePageData.gallery.description[lang]}
             action={localizedPath(lang, "/gallery")}
-            actionLabel={homePage.gallery.link[lang]}
+            actionLabel={homePageData.gallery.link[lang]}
           />
           <div className="mt-12">
             <GalleryGrid lang={lang} items={homeGallery} preview limit={3} />
@@ -397,11 +406,11 @@ export default async function HomePage({
       <section className="border-y border-line/80 bg-cream-deep/45 py-16 sm:py-24" id="news">
         <div className="container-shell">
           <SectionHeading
-            eyebrow={homePage.news.eyebrow[lang]}
-            title={homePage.news.title[lang]}
-            description={homePage.news.description[lang]}
+            eyebrow={homePageData.news.eyebrow[lang]}
+            title={homePageData.news.title[lang]}
+            description={homePageData.news.description[lang]}
             action={localizedPath(lang, "/news")}
-            actionLabel={homePage.news.link[lang]}
+            actionLabel={homePageData.news.link[lang]}
           />
           <div className="mt-12 grid gap-4 lg:grid-cols-3">
             {featuredNews.map((item, index) => (
@@ -429,17 +438,17 @@ export default async function HomePage({
             <div className="flex items-center gap-3">
               <span className="h-px w-9 bg-gold/60" aria-hidden="true" />
               <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-gold-light">
-                {homePage.seva.eyebrow[lang]}
+                {homePageData.seva.eyebrow[lang]}
               </p>
             </div>
             <h2 className="mt-5 text-balance font-heading text-3xl font-semibold leading-tight text-cream sm:text-4xl lg:text-[2.8rem]">
-              {homePage.seva.title[lang]}
+              {homePageData.seva.title[lang]}
             </h2>
             <p className="mt-5 max-w-xl text-[14px] leading-8 text-cream/65">
-              {homePage.seva.description[lang]}
+              {homePageData.seva.description[lang]}
             </p>
             <ul className="mt-7 space-y-3">
-              {homePage.seva.bullets[lang].map((item) => (
+              {homePageData.seva.bullets[lang].map((item) => (
                 <li key={item} className="flex items-start gap-3 text-[12px] leading-6 text-cream/70">
                   <span className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-gold/40 text-gold-light">
                     <Check className="h-2.5 w-2.5" strokeWidth={2.4} aria-hidden="true" />
@@ -450,10 +459,10 @@ export default async function HomePage({
             </ul>
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href={localizedPath(lang, "/donate")} variant="gold">
-                {homePage.seva.primaryCta[lang]}
+                {homePageData.seva.primaryCta[lang]}
               </ButtonLink>
               <ButtonLink href={localizedPath(lang, "/contact")} variant="light" showArrow={false}>
-                {homePage.seva.secondaryCta[lang]}
+                {homePageData.seva.secondaryCta[lang]}
               </ButtonLink>
             </div>
           </div>
@@ -472,15 +481,15 @@ export default async function HomePage({
           </span>
           <blockquote className="mx-auto mt-6 max-w-4xl">
             <p className="text-balance font-heading text-[clamp(1.5rem,3.5vw,2.5rem)] font-medium leading-[1.5] text-cream">
-              {homePage.quote.sanskrit}
+              {homePageData.quote.sanskrit}
             </p>
             <p className="mt-3 text-[10px] uppercase tracking-[0.22em] text-cream/50">
-              {homePage.quote.transliteration}
+              {homePageData.quote.transliteration}
             </p>
           </blockquote>
           <Ornament light className="mx-auto mt-7 max-w-md opacity-70" />
           <p className="mx-auto mt-4 max-w-xl text-[13px] leading-7 text-cream/70">
-            {homePage.quote.translation[lang]}
+            {homePageData.quote.translation[lang]}
           </p>
         </div>
       </section>

@@ -568,11 +568,56 @@ create trigger donation_inquiries_set_updated_at
   for each row execute function public.set_updated_at();
 
 -- ----------------------------------------------------------------------------
+-- About page content
+-- ----------------------------------------------------------------------------
+create table if not exists public.about_content (
+  id uuid primary key default gen_random_uuid(),
+  section_key text not null unique,
+  title_hi text,
+  title_en text,
+  subtitle_hi text,
+  subtitle_en text,
+  body_hi text[] not null default '{}'::text[],
+  body_en text[] not null default '{}'::text[],
+  image text,
+  image_alt_hi text,
+  image_alt_en text,
+  image_caption_hi text,
+  image_caption_en text,
+  published boolean not null default false,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.about_content enable row level security;
+
+drop policy if exists "about_content public read published" on public.about_content;
+create policy "about_content public read published"
+  on public.about_content
+  for select
+  to anon, authenticated
+  using (published = true);
+
+drop policy if exists "about_content admin manage" on public.about_content;
+create policy "about_content admin manage"
+  on public.about_content
+  for all
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop trigger if exists about_content_set_updated_at on public.about_content;
+create trigger about_content_set_updated_at
+  before update on public.about_content
+  for each row execute function public.set_updated_at();
+
+-- ----------------------------------------------------------------------------
 -- Explicit grants. RLS still decides which rows are visible.
 -- ----------------------------------------------------------------------------
-grant select on public.events, public.news, public.gallery_items, public.site_settings, public.homepage_content, public.mahant_profiles, public.temples, public.donations
+grant select on public.events, public.news, public.gallery_items, public.site_settings, public.homepage_content, public.mahant_profiles, public.temples, public.donations, public.about_content
   to anon, authenticated;
-grant insert, update, delete on public.events, public.news, public.gallery_items, public.site_settings, public.homepage_content, public.mahant_profiles, public.temples, public.donations
+grant insert, update, delete on public.events, public.news, public.gallery_items, public.site_settings, public.homepage_content, public.mahant_profiles, public.temples, public.donations, public.about_content
   to authenticated;
 
 grant select on public.admin_users to authenticated;

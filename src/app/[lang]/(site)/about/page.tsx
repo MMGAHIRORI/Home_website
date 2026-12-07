@@ -15,13 +15,10 @@ import { JsonLd } from "@/components/JsonLd";
 import { Ornament } from "@/components/Ornament";
 import { PageHero } from "@/components/PageHero";
 import { SectionHeading } from "@/components/SectionHeading";
-import { aboutPage } from "@/content/pages";
 import { services } from "@/content/services";
-import {
-  ashram,
-  localizedPath,
-  siteUrl,
-} from "@/lib/site";
+import { aboutPage as aboutPageStatic } from "@/content/pages";
+import { getAboutPage, getSiteSettings } from "@/lib/content-fetch";
+import { ashram, localizedPath, siteUrl } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
 import { assertLang } from "@/lib/utils";
 
@@ -55,6 +52,7 @@ export default async function AboutPage({
 }) {
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
+  const aboutPageData = await getAboutPage(lang);
 
   const aboutSchema = {
     "@context": "https://schema.org",
@@ -65,7 +63,7 @@ export default async function AboutPage({
       lang === "hi"
         ? "महर्षि मंगल गिरि आश्रम का परिचय"
         : "About Maharshi Mangal Giri Ashram",
-    description: aboutPage.description[lang],
+    description: aboutPageStatic.description[lang],
     inLanguage: lang === "hi" ? "hi-IN" : "en-IN",
     isPartOf: { "@id": `${siteUrl}/#website` },
     about: { "@id": `${siteUrl}/#ashram` },
@@ -76,9 +74,9 @@ export default async function AboutPage({
       <JsonLd data={aboutSchema} />
       <PageHero
         lang={lang}
-        eyebrow={aboutPage.eyebrow[lang]}
-        title={aboutPage.title[lang]}
-        description={aboutPage.description[lang]}
+        eyebrow={aboutPageData.eyebrow[lang]}
+        title={aboutPageData.title[lang]}
+        description={aboutPageData.description[lang]}
         breadcrumbs={[{ label: { hi: "आश्रम परिचय", en: "About the Ashram" }, href: "/about" }]}
       />
 
@@ -86,11 +84,11 @@ export default async function AboutPage({
         <div className="container-shell grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
           <div>
             <SectionHeading
-              eyebrow={aboutPage.intro.eyebrow[lang]}
-              title={aboutPage.intro.title[lang]}
+              eyebrow={aboutPageData.intro.eyebrow[lang]}
+              title={aboutPageData.intro.title[lang]}
             />
             <div className="prose-ashram mt-7">
-              {aboutPage.intro.paragraphs[lang].map((paragraph) => (
+              {aboutPageData.intro.paragraphs[lang].map((paragraph: string) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
@@ -110,7 +108,7 @@ export default async function AboutPage({
               <div className="relative aspect-[4/5] overflow-hidden rounded-2xl">
                 <Image
                   src="/images/portrait-shiv-giri.webp"
-                  alt={aboutPage.imageCaption[lang]}
+                  alt={aboutPageData.imageCaption[lang]}
                   fill
                   sizes="(max-width: 1024px) 90vw, 36rem"
                   className="object-cover object-top"
@@ -124,7 +122,7 @@ export default async function AboutPage({
                     {ashram.predecessor[lang]}
                   </p>
                   <p className="mt-2 text-[10px] leading-5 text-cream/65">
-                    {aboutPage.imageCaption[lang]}
+                    {aboutPageData.imageCaption[lang]}
                   </p>
                 </div>
               </div>
@@ -144,10 +142,10 @@ export default async function AboutPage({
                 <Eye className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
               </span>
               <h2 className="mt-6 font-heading text-2xl font-semibold text-maroon">
-                {aboutPage.mission.title[lang]}
+                {aboutPageData.mission.title[lang]}
               </h2>
               <p className="mt-4 text-[14px] leading-8 text-muted">
-                {aboutPage.mission.text[lang]}
+                {aboutPageData.mission.text[lang]}
               </p>
             </article>
             <article className="rounded-3xl border border-line bg-cream-light p-7 sm:p-9">
@@ -155,10 +153,10 @@ export default async function AboutPage({
                 <Sparkles className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
               </span>
               <h2 className="mt-6 font-heading text-2xl font-semibold text-maroon">
-                {aboutPage.vision.title[lang]}
+                {aboutPageData.vision.title[lang]}
               </h2>
               <p className="mt-4 text-[14px] leading-8 text-muted">
-                {aboutPage.vision.text[lang]}
+                {aboutPageData.vision.text[lang]}
               </p>
             </article>
           </div>
@@ -169,11 +167,11 @@ export default async function AboutPage({
         <div className="container-shell grid gap-12 lg:grid-cols-[1fr_0.95fr] lg:gap-20">
           <div>
             <SectionHeading
-              eyebrow={aboutPage.significance.eyebrow[lang]}
-              title={aboutPage.significance.title[lang]}
+              eyebrow={aboutPageData.significance.eyebrow[lang]}
+              title={aboutPageData.significance.title[lang]}
             />
             <div className="prose-ashram mt-7">
-              {aboutPage.significance.paragraphs[lang].map((paragraph) => (
+              {aboutPageData.significance.paragraphs[lang].map((paragraph: string) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
@@ -217,11 +215,11 @@ export default async function AboutPage({
       <section className="py-16 sm:py-24 border-y border-line/80 bg-cream">
         <div className="container-shell">
           <SectionHeading
-            eyebrow={aboutPage.values.eyebrow[lang]}
-            title={aboutPage.values.title[lang]}
+            eyebrow={aboutPageData.values.eyebrow[lang]}
+            title={aboutPageData.values.title[lang]}
           />
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {aboutPage.values.items.map((item, index) => {
+            {aboutPageData.values.items.map((item, index) => {
               const Icon = [Eye, Leaf, HeartHandshake, ShieldCheck][index] ?? Sparkles;
               return (
                 <article key={item.title.en} className="rounded-3xl border border-cream/15 bg-cream/[0.04] p-6">
@@ -249,11 +247,11 @@ export default async function AboutPage({
       <section className="py-16 sm:py-24">
         <div className="container-shell">
           <SectionHeading
-            eyebrow={aboutPage.activities.title[lang] && "आश्रम की गतिविधियाँ"}
-            title={aboutPage.activities.title[lang]}
+            eyebrow={aboutPageData.activities.title[lang] && "आश्रम की गतिविधियाँ"}
+            title={aboutPageData.activities.title[lang]}
           />
           <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {aboutPage.activities.items[lang].map((item, index) => (
+            {aboutPageData.activities.items[lang].map((item, index) => (
               <article key={index} className="rounded-2xl border border-line bg-cream-light p-4 text-center">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full border border-gold/30 bg-gold/10 text-saffron-deep mx-auto mb-3">
                   <span className="text-sm" aria-hidden="true">ॐ</span>
@@ -272,20 +270,20 @@ export default async function AboutPage({
         />
         <div className="container-shell relative text-center">
           <p className="text-[10px] uppercase tracking-[0.24em] text-gold-light font-medium">
-            {aboutPage.leadershipCta.title[lang]}
+            {aboutPageData.leadershipCta.title[lang]}
           </p>
           <h2 className="mt-4 font-heading text-2xl font-semibold text-cream sm:text-4xl">
-            {aboutPage.leadershipCta.title[lang]}
+            {aboutPageData.leadershipCta.title[lang]}
           </h2>
           <p className="mt-6 mx-auto max-w-2xl text-[13px] leading-7 text-cream/65">
-            {aboutPage.leadershipCta.text[lang]}
+            {aboutPageData.leadershipCta.text[lang]}
           </p>
           <div className="mt-10">
             <Link
               href={localizedPath(lang, "/mahant-ji")}
               className="inline-flex items-center gap-2 rounded-full border border-maroon bg-maroon px-6 py-2.5 text-[12px] font-medium text-cream transition-colors hover:border-maroon-deep hover:bg-maroon-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              {aboutPage.leadershipCta.cta[lang]}
+              {aboutPageData.leadershipCta.cta[lang]}
               <ArrowRight className="h-4 w-4 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
             </Link>
           </div>
