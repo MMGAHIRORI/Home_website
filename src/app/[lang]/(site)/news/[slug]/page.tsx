@@ -14,7 +14,8 @@ import { JsonLd } from "@/components/JsonLd";
 import { NewsCard } from "@/components/NewsCard";
 import { PageHero } from "@/components/PageHero";
 import { VisitCta } from "@/components/VisitCta";
-import { getNews, news, newsPage } from "@/content/news";
+import { news as staticNews, newsPage } from "@/content/news";
+import { getNews } from "@/lib/content-fetch";
 import { localizedPath, siteUrl } from "@/lib/site";
 import { articleSchema, pageMetadata } from "@/lib/seo";
 import { assertLang, formatDate } from "@/lib/utils";
@@ -22,7 +23,7 @@ import { assertLang, formatDate } from "@/lib/utils";
 export const revalidate = 60;
 
 export function generateStaticParams() {
-  return news.map((item) => ({ slug: item.slug }));
+  return staticNews.map((item) => ({ slug: item.slug }));
 }
 
 export async function generateMetadata({
@@ -32,7 +33,7 @@ export async function generateMetadata({
 }) {
   const { lang: rawLang, slug } = await params;
   const lang = assertLang(rawLang);
-  const item = getNews(slug);
+  const item = (await getNews(lang)).find((entry) => entry.slug === slug);
   if (!item) return {};
   return pageMetadata({
     lang,
@@ -51,11 +52,14 @@ export default async function NewsDetailPage({
 }) {
   const { lang: rawLang, slug } = await params;
   const lang = assertLang(rawLang);
-  const item = getNews(slug);
+  const allNews = await getNews(lang);
+  const item = allNews.find((entry) => entry.slug === slug);
   if (!item) notFound();
 
   const date = formatDate(item.publishedAt, lang);
-  const related = news.filter((candidate) => candidate.slug !== item.slug).slice(0, 2);
+  const related = allNews
+    .filter((candidate) => candidate.slug !== item.slug)
+    .slice(0, 2);
 
   return (
     <>

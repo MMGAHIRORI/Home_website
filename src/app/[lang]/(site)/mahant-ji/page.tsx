@@ -17,6 +17,7 @@ import { Ornament } from "@/components/Ornament";
 import { PageHero } from "@/components/PageHero";
 import { SectionHeading } from "@/components/SectionHeading";
 import { mahantPage } from "@/content/pages";
+import { getMahantProfile } from "@/lib/content-fetch";
 import { ashram, localizedPath, siteUrl } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
 import { assertLang } from "@/lib/utils";
@@ -54,21 +55,31 @@ export default async function MahantJiPage({
 }) {
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
+  const profile = await getMahantProfile("mahant-ji");
+  const pageTitle = profile?.title ?? mahantPage.title;
+  const pageSubtitle = profile?.subtitle ?? mahantPage.subtitle;
+  const introParagraphs = profile?.intro?.[lang]?.length
+    ? profile.intro[lang]
+    : mahantPage.intro[lang];
+  const portraitImage = profile?.image ?? "/images/portrait-shiv-giri.webp";
+  const portraitAlt = profile?.portraitAlt ?? mahantPage.portraitAlt;
+  const portraitCaption =
+    profile?.portraitCaption ?? mahantPage.portraitCaption;
 
   const pageSchema = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
     "@id": `${siteUrl}/${lang}/mahant-ji#page`,
     url: `${siteUrl}/${lang}/mahant-ji`,
-    name: mahantPage.title[lang],
-    description: mahantPage.subtitle[lang],
+    name: pageTitle[lang],
+    description: pageSubtitle[lang],
     inLanguage: lang === "hi" ? "hi-IN" : "en-IN",
     isPartOf: { "@id": `${siteUrl}/#website` },
     mainEntity: {
       "@type": "Person",
       name: ashram.predecessor[lang],
-      description: mahantPage.subtitle[lang],
-      image: `${siteUrl}/images/portrait-shiv-giri.webp`,
+      description: pageSubtitle[lang],
+      image: `${siteUrl}${portraitImage}`,
       affiliation: { "@id": `${siteUrl}/#ashram` },
     },
   };
@@ -79,8 +90,8 @@ export default async function MahantJiPage({
       <PageHero
         lang={lang}
         eyebrow={mahantPage.eyebrow[lang]}
-        title={mahantPage.title[lang]}
-        description={mahantPage.subtitle[lang]}
+        title={pageTitle[lang]}
+        description={pageSubtitle[lang]}
         breadcrumbs={[
           {
             label: { hi: "आध्यात्मिक परंपरा", en: "Spiritual tradition" },
@@ -105,8 +116,8 @@ export default async function MahantJiPage({
             <div className="temple-arch relative overflow-hidden border-[6px] border-cream-light bg-cream-deep shadow-soft ring-1 ring-gold/40">
               <div className="relative aspect-[4/5]">
                 <Image
-                  src="/images/portrait-shiv-giri.webp"
-                  alt={mahantPage.portraitAlt[lang]}
+                  src={portraitImage}
+                  alt={portraitAlt[lang]}
                   fill
                   priority
                   sizes="(max-width: 1024px) 90vw, 34rem"
@@ -121,7 +132,7 @@ export default async function MahantJiPage({
                     {ashram.predecessor[lang]}
                   </p>
                   <p className="mt-3 text-[10px] leading-5 text-cream/65">
-                    {mahantPage.portraitCaption[lang]}
+                    {portraitCaption[lang]}
                   </p>
                 </div>
               </div>
@@ -152,7 +163,7 @@ export default async function MahantJiPage({
               }
             />
             <div className="prose-ashram mt-7">
-              {mahantPage.intro[lang].map((paragraph) => (
+              {introParagraphs.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>

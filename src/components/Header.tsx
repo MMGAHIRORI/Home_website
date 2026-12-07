@@ -12,11 +12,10 @@ import {
   Phone,
   X,
 } from "lucide-react";
-import type { Lang } from "@/lib/types";
+import type { Lang, SiteSettings } from "@/lib/types";
 import {
   localizedPath,
   navItems,
-  settings,
   switchLanguagePath,
 } from "@/lib/site";
 import { ui } from "@/lib/ui";
@@ -72,7 +71,13 @@ function LanguageSwitcher({
   );
 }
 
-export function Header({ lang }: { lang: Lang }) {
+export function Header({
+  lang,
+  siteSettings,
+}: {
+  lang: Lang;
+  siteSettings: SiteSettings;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -116,21 +121,21 @@ export function Header({ lang }: { lang: Lang }) {
           <div className="flex min-w-0 items-center gap-4 text-[10px] sm:text-[11px]">
             <span className="hidden items-center gap-1.5 text-cream/75 sm:inline-flex">
               <MapPin className="h-3 w-3 text-gold-light" aria-hidden="true" />
-              {settings.locationLine[lang]}
+              {siteSettings.locationLine[lang]}
             </span>
             <a
-              href={`tel:${settings.phoneHref}`}
+              href={`tel:${siteSettings.phoneHref}`}
               className="inline-flex items-center gap-1.5 text-cream/80 transition-colors hover:text-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light"
             >
               <Phone className="h-3 w-3 text-gold-light" aria-hidden="true" />
-              {settings.phone}
+              {siteSettings.phone}
             </a>
             <a
-              href={`mailto:${settings.email}`}
+              href={`mailto:${siteSettings.email}`}
               className="hidden items-center gap-1.5 text-cream/75 transition-colors hover:text-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light md:inline-flex"
             >
               <Mail className="h-3 w-3 text-gold-light" aria-hidden="true" />
-              {settings.email}
+              {siteSettings.email}
             </a>
           </div>
           <div className="flex items-center gap-3">
@@ -287,22 +292,22 @@ export function Header({ lang }: { lang: Lang }) {
                   {lang === "hi" ? "संपर्क" : "Contact"}
                 </p>
                 <a
-                  href={`tel:${settings.phoneHref}`}
+                  href={`tel:${siteSettings.phoneHref}`}
                   className="mt-3 flex items-center gap-3 font-heading text-lg text-maroon"
                 >
                   <Phone className="h-4 w-4 text-gold-dark" aria-hidden="true" />
-                  {settings.phone}
+                  {siteSettings.phone}
                 </a>
                 <a
-                  href={`mailto:${settings.email}`}
+                  href={`mailto:${siteSettings.email}`}
                   className="mt-2 flex items-center gap-3 text-[13px] text-muted"
                 >
                   <Mail className="h-4 w-4 text-gold-dark" aria-hidden="true" />
-                  {settings.email}
+                  {siteSettings.email}
                 </a>
                 <p className="mt-3 flex items-start gap-3 text-[12px] leading-5 text-muted">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold-dark" aria-hidden="true" />
-                  {settings.address[lang]}
+                  {siteSettings.address[lang]}
                 </p>
                 <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
                   <span className="text-[11px] text-muted">{ui.common.language[lang]}</span>

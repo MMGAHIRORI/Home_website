@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, MapPin, Phone } from "lucide-react";
 import type { Lang } from "@/lib/types";
-import { localizedPath, mapsLink, settings } from "@/lib/site";
+import { getSiteSettings } from "@/lib/content-fetch";
+import { localizedPath, mapsLink } from "@/lib/site";
 import { ui } from "@/lib/ui";
 
-export function VisitCta({
+export async function VisitCta({
   lang,
   title,
   text,
@@ -17,6 +18,7 @@ export function VisitCta({
   primaryLabel?: string;
   secondaryLabel?: string;
 }) {
+  const siteSettings = await getSiteSettings(lang);
   return (
     <section className="relative overflow-hidden border-t border-gold/20 bg-maroon-deep py-14 text-cream sm:py-20">
       <div
@@ -31,7 +33,7 @@ export function VisitCta({
         <div>
           <p className="flex items-center gap-2 text-[9px] uppercase tracking-[0.24em] text-gold-light">
             <MapPin className="h-3 w-3" strokeWidth={1.7} aria-hidden="true" />
-            {settings.locationLine[lang]}
+            {siteSettings.locationLine[lang]}
           </p>
           <h2 className="mt-4 max-w-2xl text-balance font-heading text-3xl font-semibold leading-tight text-cream sm:text-4xl">
             {title ??
@@ -59,17 +61,17 @@ export function VisitCta({
             />
           </Link>
           <a
-            href={`tel:${settings.phoneHref}`}
+            href={`tel:${siteSettings.phoneHref}`}
             className="inline-flex min-h-12 items-center gap-2 rounded-full border border-cream/30 px-6 text-[12px] font-medium text-cream transition-colors hover:border-gold hover:text-gold-light"
           >
             <Phone className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-            {secondaryLabel ?? settings.phone}
+            {secondaryLabel ?? siteSettings.phone}
           </a>
         </div>
       </div>
       <div className="container-shell relative mt-8">
         <a
-          href={mapsLink()}
+          href={mapsLink(siteSettings)}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 text-[10px] text-cream/45 underline decoration-gold/30 underline-offset-4 transition-colors hover:text-gold-light"

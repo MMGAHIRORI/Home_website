@@ -181,6 +181,7 @@ export function GalleryGrid({
                 width={item.width}
                 height={item.height}
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                priority={index === 0}
                 className="h-auto w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
               />
               <span className="absolute inset-0 bg-gradient-to-t from-maroon-deep/80 via-maroon-deep/5 to-transparent opacity-75 transition-opacity duration-300 group-hover:opacity-95" />

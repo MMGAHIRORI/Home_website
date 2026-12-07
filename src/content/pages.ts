@@ -20,16 +20,16 @@ export const homePage = {
   secondaryCta: { hi: "आश्रम के बारे में", en: "About the Ashram" } satisfies Text,
   tertiaryCta: { hi: "संपर्क करें", en: "Contact us" } satisfies Text,
   portraitAlt: {
-    hi: "ब्रह्मलीन श्री शिवगिरि जी महाराज का श्रद्धापूर्ण छायाचित्र",
-    en: "A reverent portrait of Bramhaleen Shiv Giri Ji Maharaj",
+    hi: "श्री बाबा भूतनाथ दरबार का पवित्र शिवलिंग, पुष्प और दीप से सज्जित",
+    en: "The sacred Shivling at Shri Baba Bhuthnath Darbar, adorned with flowers and a diya",
   } satisfies Text,
   portraitLabel: {
-    hi: "आश्रम की आध्यात्मिक परंपरा",
-    en: "The Ashram's spiritual tradition",
+    hi: "मुख्य मंदिर",
+    en: "Main Temple",
   } satisfies Text,
   portraitCaption: {
-    hi: "ब्रह्मलीन श्री शिवगिरि जी महाराज",
-    en: "Bramhaleen Shiv Giri Ji Maharaj",
+    hi: "श्री बाबा भूतनाथ दरबार",
+    en: "Shri Baba Bhuthnath Darbar",
   } satisfies Text,
   scrollHint: {
     hi: "आश्रम का परिचय देखें",

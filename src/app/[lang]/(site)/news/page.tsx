@@ -6,7 +6,8 @@ import { JsonLd } from "@/components/JsonLd";
 import { NewsCard } from "@/components/NewsCard";
 import { PageHero } from "@/components/PageHero";
 import { VisitCta } from "@/components/VisitCta";
-import { news, newsPage } from "@/content/news";
+import { newsPage } from "@/content/news";
+import { getNews as getNewsItems } from "@/lib/content-fetch";
 import { localizedPath, siteUrl } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
 import { assertLang, formatDate } from "@/lib/utils";
@@ -39,6 +40,7 @@ export default async function NewsPage({
 }) {
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
+  const news = await getNewsItems(lang);
   const featured = news.find((item) => item.featured) ?? news[0];
   const rest = news.filter((item) => item.slug !== featured?.slug);
 

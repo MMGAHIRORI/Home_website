@@ -15,10 +15,10 @@ import { JsonLd } from "@/components/JsonLd";
 import { PageHero } from "@/components/PageHero";
 import { SectionHeading } from "@/components/SectionHeading";
 import { contactPage } from "@/content/pages";
+import { getSiteSettings } from "@/lib/content-fetch";
 import {
   localizedPath,
   mapsLink,
-  settings,
   whatsappLink,
 } from "@/lib/site";
 import { faqSchema, pageMetadata } from "@/lib/seo";
@@ -52,6 +52,7 @@ export default async function ContactPage({
 }) {
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
+  const siteSettings = await getSiteSettings(lang);
 
   const contactPageSchema = {
     "@context": "https://schema.org",
@@ -96,7 +97,7 @@ export default async function ContactPage({
 
             <div className="mt-7 space-y-3">
               <a
-                href={`tel:${settings.phoneHref}`}
+                href={`tel:${siteSettings.phoneHref}`}
                 className="group flex items-center gap-4 rounded-2xl border border-line bg-cream-light p-4 transition-colors hover:border-gold hover:bg-cream-deep/30"
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-gold/10 text-saffron-deep">
@@ -107,7 +108,7 @@ export default async function ContactPage({
                     {contactPage.phoneLabel[lang]}
                   </span>
                   <span className="mt-1 block text-[14px] font-medium text-maroon">
-                    {settings.phone}
+                    {siteSettings.phone}
                   </span>
                 </span>
                 <span className="text-[9px] uppercase tracking-[0.14em] text-gold-dark">
@@ -116,7 +117,7 @@ export default async function ContactPage({
               </a>
 
               <a
-                href={`mailto:${settings.email}`}
+                href={`mailto:${siteSettings.email}`}
                 className="group flex items-center gap-4 rounded-2xl border border-line bg-cream-light p-4 transition-colors hover:border-gold hover:bg-cream-deep/30"
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-gold/10 text-saffron-deep">
@@ -127,7 +128,7 @@ export default async function ContactPage({
                     {contactPage.emailLabel[lang]}
                   </span>
                   <span className="mt-1 block break-all text-[13px] font-medium text-maroon">
-                    {settings.email}
+                    {siteSettings.email}
                   </span>
                 </span>
                 <ArrowUpRight className="h-4 w-4 shrink-0 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
@@ -138,6 +139,7 @@ export default async function ContactPage({
                   lang === "hi"
                     ? "नमस्ते, आश्रम के बारे में जानकारी चाहिए।"
                     : "Namaste, I would like information about the Ashram.",
+                  siteSettings,
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -151,7 +153,7 @@ export default async function ContactPage({
                     {contactPage.whatsappLabel[lang]}
                   </span>
                   <span className="mt-1 block text-[13px] font-medium text-maroon">
-                    {settings.phone}
+                    {siteSettings.phone}
                   </span>
                 </span>
                 <span className="text-[9px] uppercase tracking-[0.14em] text-gold-dark">
@@ -168,7 +170,7 @@ export default async function ContactPage({
                     {contactPage.addressLabel[lang]}
                   </span>
                   <span className="mt-1 block text-[12px] leading-6 font-medium text-maroon">
-                    {settings.address[lang]}
+                    {siteSettings.address[lang]}
                   </span>
                 </span>
               </div>
@@ -176,7 +178,7 @@ export default async function ContactPage({
 
             <div className="mt-5 flex flex-wrap gap-3">
               <a
-                href={mapsLink()}
+                href={mapsLink(siteSettings)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-10 items-center gap-2 rounded-full bg-maroon px-4 text-[11px] font-medium text-cream transition-colors hover:bg-maroon-deep"
@@ -185,7 +187,7 @@ export default async function ContactPage({
                 {ui.common.directions[lang]}
               </a>
               <a
-                href={`tel:${settings.phoneHref}`}
+                href={`tel:${siteSettings.phoneHref}`}
                 className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line px-4 text-[11px] font-medium text-maroon transition-colors hover:border-gold"
               >
                 <Phone className="h-3.5 w-3.5 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
@@ -195,7 +197,7 @@ export default async function ContactPage({
           </div>
 
           <div>
-            <ContactForm lang={lang} />
+            <ContactForm lang={lang} siteSettings={siteSettings} />
           </div>
         </div>
       </section>
@@ -216,7 +218,7 @@ export default async function ContactPage({
             </p>
             <div className="mt-6 overflow-hidden rounded-2xl border border-gold/30 bg-cream-light p-1.5 shadow-soft">
               <iframe
-                src={settings.mapEmbedUrl}
+                src={siteSettings.mapEmbedUrl}
                 title={contactPage.mapTitle[lang]}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"

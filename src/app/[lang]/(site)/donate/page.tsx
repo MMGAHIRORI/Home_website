@@ -7,7 +7,8 @@ import { PageHero } from "@/components/PageHero";
 import { SectionHeading } from "@/components/SectionHeading";
 import { VisitCta } from "@/components/VisitCta";
 import { donatePage } from "@/content/pages";
-import { ashram, localizedPath, mapsLink, settings, siteUrl } from "@/lib/site";
+import { getDonations, getSiteSettings } from "@/lib/content-fetch";
+import { ashram, localizedPath, mapsLink, siteUrl } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
 import { ui } from "@/lib/ui";
 import { assertLang } from "@/lib/utils";
@@ -38,6 +39,8 @@ export default async function DonatePage({
 }) {
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
+  const siteSettings = await getSiteSettings(lang);
+  const sevaPurposes = await getDonations(lang);
 
   const donateSchema = {
     "@context": "https://schema.org",
@@ -55,7 +58,7 @@ export default async function DonatePage({
       addressRegion: "Uttar Pradesh",
       addressCountry: "IN",
     },
-    telephone: settings.phoneHref,
+    telephone: siteSettings.phoneHref,
   };
 
   return (
@@ -125,17 +128,37 @@ export default async function DonatePage({
             }
           />
           <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {donatePage.purposes[lang].map((purpose, index) => (
+            {sevaPurposes.map((purpose) => (
               <article
-                key={purpose}
+                key={purpose.slug}
                 className="rounded-3xl border border-line bg-cream-light p-6 text-center hover:shadow-soft transition-shadow duration-300"
               >
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-gold/10 text-saffron-deep mx-auto mb-4">
                   <span className="text-2xl" aria-hidden="true">🕉️</span>
                 </span>
-                <p className="font-heading text-xl font-semibold text-maroon">
-                  {purpose}
+                {purpose.category && (
+                  <p className="text-[9px] uppercase tracking-[0.18em] text-muted/70">
+                    {purpose.category[lang]}
+                  </p>
+                )}
+                <p className="mt-1 font-heading text-xl font-semibold text-maroon">
+                  {purpose.title[lang]}
                 </p>
+                {purpose.description[lang].length > 0 && (
+                  <p className="mt-3 text-[12px] leading-6 text-muted">
+                    {purpose.description[lang][0]}
+                  </p>
+                )}
+                <Link
+                  href={localizedPath(
+                    lang,
+                    purpose.ctaHref.startsWith("/") ? purpose.ctaHref : "/contact",
+                  )}
+                  className="mt-4 inline-flex items-center gap-1.5 text-[10px] font-medium text-maroon underline decoration-gold/50 underline-offset-4 hover:text-saffron-deep"
+                >
+                  {purpose.ctaLabel[lang]}
+                  <ArrowRight className="h-3 w-3" strokeWidth={1.7} aria-hidden="true" />
+                </Link>
               </article>
             ))}
           </div>
@@ -201,7 +224,7 @@ export default async function DonatePage({
             />
             <div className="mt-7 space-y-3">
               <a
-                href={`tel:${settings.phoneHref}`}
+                href={`tel:${siteSettings.phoneHref}`}
                 className="group flex items-center gap-4 rounded-2xl border border-line bg-cream-light p-4 transition-colors hover:border-gold hover:bg-cream-deep/30"
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-gold/10 text-saffron-deep">
@@ -212,14 +235,14 @@ export default async function DonatePage({
                     {lang === "hi" ? "फोन" : "Phone"}
                   </span>
                   <span className="mt-1 block text-[14px] font-medium text-maroon">
-                    {settings.phone}
+                    {siteSettings.phone}
                   </span>
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
               </a>
 
               <a
-                href={`mailto:${settings.email}`}
+                href={`mailto:${siteSettings.email}`}
                 className="group flex items-center gap-4 rounded-2xl border border-line bg-cream-light p-4 transition-colors hover:border-gold hover:bg-cream-deep/30"
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-gold/10 text-saffron-deep">
@@ -230,7 +253,7 @@ export default async function DonatePage({
                     {lang === "hi" ? "ईमेल" : "Email"}
                   </span>
                   <span className="mt-1 block break-all text-[13px] font-medium text-maroon">
-                    {settings.email}
+                    {siteSettings.email}
                   </span>
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
@@ -245,7 +268,7 @@ export default async function DonatePage({
                     {lang === "hi" ? "स्थान" : "Location"}
                   </span>
                   <span className="mt-1 block text-[12px] leading-6 font-medium text-maroon">
-                    {settings.address[lang]}
+                    {siteSettings.address[lang]}
                   </span>
                 </span>
               </div>
@@ -253,7 +276,7 @@ export default async function DonatePage({
 
             <div className="mt-5 flex flex-wrap gap-3">
               <a
-                href={mapsLink()}
+                href={mapsLink(siteSettings)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-10 items-center gap-2 rounded-full bg-maroon px-4 text-[11px] font-medium text-cream transition-colors hover:bg-maroon-deep"
@@ -262,7 +285,7 @@ export default async function DonatePage({
                 {ui.common.directions[lang]}
               </a>
               <a
-                href={`tel:${settings.phoneHref}`}
+                href={`tel:${siteSettings.phoneHref}`}
                 className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line px-4 text-[11px] font-medium text-maroon transition-colors hover:border-gold"
               >
                 <Phone className="h-3.5 w-3.5 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />

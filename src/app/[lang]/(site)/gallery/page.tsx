@@ -13,10 +13,10 @@ import { JsonLd } from "@/components/JsonLd";
 import { PageHero } from "@/components/PageHero";
 import { VisitCta } from "@/components/VisitCta";
 import {
-  galleryItems,
   galleryPage,
   videos,
 } from "@/content/gallery";
+import { getGalleryItems } from "@/lib/content-fetch";
 import { localizedPath, siteUrl } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
 import { ui } from "@/lib/ui";
@@ -50,6 +50,7 @@ export default async function GalleryPage({
 }) {
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
+  const galleryItems = await getGalleryItems(lang);
 
   const gallerySchema = {
     "@context": "https://schema.org",

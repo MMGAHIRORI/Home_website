@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
-import type { Lang } from "@/lib/types";
-import { settings } from "@/lib/site";
+import type { Lang, SiteSettings } from "@/lib/types";
 import { ui } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +15,13 @@ function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
-export function FloatingActions({ lang }: { lang: Lang }) {
+export function FloatingActions({
+  lang,
+  siteSettings,
+}: {
+  lang: Lang;
+  siteSettings: SiteSettings;
+}) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -39,7 +44,7 @@ export function FloatingActions({ lang }: { lang: Lang }) {
   return (
     <div className="fixed bottom-5 right-4 z-40 flex flex-col items-end gap-2.5 sm:bottom-7 sm:right-6">
       <a
-        href={`${settings.whatsappHref}?text=${encodeURIComponent(whatsappMessage)}`}
+        href={`${siteSettings.whatsappHref}?text=${encodeURIComponent(whatsappMessage)}`}
         target="_blank"
         rel="noopener noreferrer"
         className="group flex h-12 w-12 items-center justify-center rounded-full bg-[#1f8f56] text-white shadow-[0_14px_30px_-14px_rgba(31,143,86,0.9)] transition-transform duration-300 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-cream"

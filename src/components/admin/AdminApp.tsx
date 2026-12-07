@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { createClient } from "@supabase/supabase-js";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import {
   AlertTriangle,
@@ -21,6 +20,7 @@ import { ashram, localizedPath } from "@/lib/site";
 import { createLocalAdapter } from "@/lib/admin/local-adapter";
 import { createSupabaseAdapter } from "@/lib/admin/supabase-adapter";
 import type { AdminSeed } from "@/lib/admin/seed";
+import { createSupabaseBrowserClient } from "@/lib/supabase/auth-browser";
 import { AdminDashboard } from "./AdminDashboard";
 
 type Stage = "loading" | "login" | "checking" | "ready" | "unauthorized" | "error";
@@ -28,9 +28,11 @@ type Stage = "loading" | "login" | "checking" | "ready" | "unauthorized" | "erro
 interface AdminAppProps {
   lang: Lang;
   supabaseUrl: string;
-  supabaseAnonKey: string;
+  supabaseKey: string;
   seed: AdminSeed;
   allowLocalPreview: boolean;
+  serverAuthorized?: boolean;
+  initialEmail?: string;
 }
 
 function AdminTopbar({
@@ -261,7 +263,7 @@ function SetupNotice({
                 </p>
                 <ul className="mt-3 space-y-2 text-[11px] leading-5 text-muted">
                   <li><code className="rounded bg-cream-deep px-1.5 py-0.5">NEXT_PUBLIC_SUPABASE_URL</code></li>
-                  <li><code className="rounded bg-cream-deep px-1.5 py-0.5">NEXT_PUBLIC_SUPABASE_ANON_KEY</code></li>
+                  <li><code className="rounded bg-cream-deep px-1.5 py-0.5">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code></li>
                   <li><code className="rounded bg-cream-deep px-1.5 py-0.5">SUPABASE_SERVICE_ROLE_KEY</code> <span className="text-muted/60">(server only)</span></li>
                 </ul>
               </div>
@@ -294,14 +296,16 @@ function SetupNotice({
 export function AdminApp({
   lang,
   supabaseUrl,
-  supabaseAnonKey,
+  supabaseKey,
   seed,
   allowLocalPreview,
+  serverAuthorized = false,
+  initialEmail,
 }: AdminAppProps) {
-  const configured = Boolean(supabaseUrl && supabaseAnonKey);
+  const configured = Boolean(supabaseUrl && supabaseKey);
   const supabase = useMemo(
-    () => (configured ? createClient(supabaseUrl, supabaseAnonKey) : null),
-    [configured, supabaseUrl, supabaseAnonKey],
+    () => (configured ? createSupabaseBrowserClient(supabaseUrl, supabaseKey) : null),
+    [configured, supabaseUrl, supabaseKey],
   );
   const localAdapter = useMemo(() => createLocalAdapter(seed), [seed]);
   const remoteAdapter = useMemo(
@@ -310,11 +314,13 @@ export function AdminApp({
   );
 
   const [session, setSession] = useState<Session | null>(null);
-  const [stage, setStage] = useState<Stage>(configured ? "loading" : "ready");
+  const [stage, setStage] = useState<Stage>(
+    configured ? (serverAuthorized ? "ready" : "loading") : "ready",
+  );
   const [authError, setAuthError] = useState("");
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase || serverAuthorized) return;
     let active = true;
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
@@ -331,10 +337,10 @@ export function AdminApp({
       active = false;
       subscription.unsubscribe();
     };
-  }, [supabase]);
+  }, [supabase, serverAuthorized]);
 
   useEffect(() => {
-    if (!supabase || !session) return;
+    if (!supabase || !session || serverAuthorized) return;
     let active = true;
     setStage("checking");
     setAuthError("");
@@ -355,17 +361,20 @@ export function AdminApp({
     return () => {
       active = false;
     };
-  }, [supabase, session]);
+  }, [supabase, session, serverAuthorized]);
 
   useEffect(() => {
     if (!configured && !allowLocalPreview) setStage("ready");
   }, [configured, allowLocalPreview]);
+
+  const email = initialEmail ?? session?.user.email;
 
   const handleSignOut = async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
     setSession(null);
     setStage("login");
+    window.location.replace(`/${lang}/admin/login`);
   };
 
   if (!configured) {
@@ -394,14 +403,14 @@ export function AdminApp({
     );
   }
 
-  if (stage === "login" || !session) {
+  if (!serverAuthorized && (stage === "login" || !session)) {
     return <AdminLogin lang={lang} supabase={supabase!} onSignedIn={() => setStage("checking")} />;
   }
 
   if (stage === "checking") {
     return (
       <div className="flex min-h-screen flex-col bg-cream">
-        <AdminTopbar lang={lang} email={session.user.email} onSignOut={handleSignOut} />
+        <AdminTopbar lang={lang} email={email} onSignOut={handleSignOut} />
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted">
           <Loader2 className="h-6 w-6 animate-spin text-gold-dark" strokeWidth={1.6} aria-hidden="true" />
           <p className="text-[11px]">{lang === "hi" ? "प्रशासक पहुँच जाँची जा रही है…" : "Checking administrator access…"}</p>
@@ -413,7 +422,7 @@ export function AdminApp({
   if (stage === "unauthorized" || stage === "error") {
     return (
       <div className="flex min-h-screen flex-col bg-cream">
-        <AdminTopbar lang={lang} email={session.user.email} onSignOut={handleSignOut} />
+        <AdminTopbar lang={lang} email={email} onSignOut={handleSignOut} />
         <div className="flex flex-1 items-center justify-center px-4 py-12">
           <div className="w-full max-w-xl rounded-3xl border border-maroon/20 bg-cream-light p-7 shadow-soft sm:p-9">
             <span className="flex h-12 w-12 items-center justify-center rounded-full border border-maroon/20 bg-maroon/[0.05] text-maroon">
@@ -466,8 +475,8 @@ export function AdminApp({
       lang={lang}
       adapter={remoteAdapter!}
       seed={seed}
-      email={session.user.email}
-      header={<AdminTopbar lang={lang} email={session.user.email} onSignOut={handleSignOut} />}
+      email={email}
+      header={<AdminTopbar lang={lang} email={email} onSignOut={handleSignOut} />}
     />
   );
 }

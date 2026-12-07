@@ -63,9 +63,10 @@ Copy `.env.example` to `.env.local` and fill in only what you have.
 | `RESEND_API_KEY` | Server-only Resend key for the contact form. |
 | `CONTACT_TO_EMAIL` | Inbox that receives enquiries. |
 | `CONTACT_FROM_EMAIL` | Verified Resend sender, e.g. `Ashram <contact@example.org>`. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key used only by `/api/contact` to store messages. Never expose this. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key used by the contact and donation APIs to store enquiries. Never expose this. |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL. Safe to expose. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key. Safe to expose; RLS protects data. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key. Safe to expose; RLS protects data. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Legacy alias for the anon key. Use only if the project still issues anon keys. |
 
 `NEXT_PUBLIC_*` values are embedded at build time. Rebuild after changing them.
 
@@ -92,7 +93,7 @@ This preview is deliberately disabled in production. A production build without 
 1. Create a project at <https://supabase.com>.
 2. Open **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql). It is idempotent.
 3. Go to **Authentication → Users** and create an email/password administrator.
-4. Copy that user’s UUID and run:
+4. Copy that user’s UUID and add it to the allow-list. You can edit the placeholders in [`supabase/admin-setup.sql`](supabase/admin-setup.sql) and run it, or run:
 
    ```sql
    insert into public.admin_users (user_id, email)
@@ -100,22 +101,26 @@ This preview is deliberately disabled in production. A production build without 
    on conflict (user_id) do nothing;
    ```
 
-5. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` (and in the hosting provider’s environment).
-6. Rebuild and open `/hi/admin` or `/en/admin`. Sign in with the administrator account.
+   If the account was created with email confirmation enabled, confirm it (or create it with **Auto Confirm User**).
+
+5. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` (and in the hosting provider’s environment).
+6. Rebuild and open `/hi/admin` or `/en/admin`. The app redirects to the secure sign-in page; use the administrator account created in step 3.
 
 ### Security model
 
-- Anonymous visitors can read only published events, news and gallery rows, plus the public `site_settings` row.
-- Authenticated writes require membership in `public.admin_users`, checked by the `SECURITY DEFINER` function `public.is_admin()`.
+- `/hi/admin` and `/en/admin` are protected by a server-side session check using `supabase.auth.getUser()`; unauthenticated visitors are redirected to the bilingual sign-in page.
+- Sign-in is handled by a Server Action with Zod validation, generic error messages and a per-IP rate limit. No credentials or service keys are sent to the browser.
+- A valid Supabase session is not enough: authenticated writes also require membership in `public.admin_users`, checked by the `SECURITY DEFINER` function `public.is_admin()`.
+- Anonymous visitors can read only published content rows plus the public `site_settings` row.
 - `admin_users` cannot be modified by normal clients; administrators are provisioned in the SQL editor / with the service role.
-- `contact_messages` cannot be read or written by anonymous clients. The contact API writes with the service-role key on the server; administrators can review messages when signed in.
-- The service-role key is used only inside `app/api/contact/route.ts` and is never sent to the browser.
+- `contact_messages` and `donation_inquiries` cannot be read or written by anonymous clients. The APIs write with the service-role key on the server; administrators can review messages when signed in.
+- The service-role key is used only inside server route handlers and is never sent to the browser.
 
 ### Admin content vs. public content
 
-The public site is intentionally launched from the reviewed TypeScript content modules under `src/content/` (and `src/lib/site.ts` for official contact details). This keeps every published fact auditable in the repository.
+The public home and About pages read from Supabase when the project is configured, falling back to the reviewed TypeScript modules in `src/content/` whenever a table is empty. Other pages currently render the reviewed static content and can be wired to the same fetch layer incrementally.
 
-The admin area is the secure Supabase data layer for the next content-integration step. Saving a record in Supabase does **not** automatically rewrite the public pages yet. Keep the two in sync manually until the public data-source adapter is enabled. This is called out in the admin UI so nobody assumes a draft has gone live.
+Saving a record in the admin panel updates Supabase only. If the homepage or About page is published, refresh the public page to see the change. The site is statically revalidated, so a deployment may cache a page briefly.
 
 ## Content and imagery integrity
 

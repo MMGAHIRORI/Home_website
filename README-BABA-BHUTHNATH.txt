@@ -1,1 +1,0 @@
-The user wants Baba Bhuthnath Ji's photo (Shivling shrine with flowers and diya) on the hero section of the home page. The image has been provided in the conversation. Please save it as public/images/baba-bhuthnath.webp.

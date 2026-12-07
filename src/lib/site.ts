@@ -151,36 +151,41 @@ export function switchLanguagePath(pathname: string, nextLang: "hi" | "en"): str
   return `/${parts.join("/")}`;
 }
 
-export function whatsappLink(message?: string): string {
-  if (!message) return settings.whatsappHref;
-  return `${settings.whatsappHref}?text=${encodeURIComponent(message)}`;
+export function whatsappLink(
+  message?: string,
+  config: SiteSettings = settings,
+): string {
+  if (!message) return config.whatsappHref;
+  return `${config.whatsappHref}?text=${encodeURIComponent(message)}`;
 }
 
-export function mapsLink(): string {
+export function mapsLink(config: SiteSettings = settings): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    settings.mapQuery,
+    config.mapQuery,
   )}`;
 }
 
-export const socialLinks = [
-  {
-    key: "youtube" as const,
-    label: "YouTube",
-    href: settings.socials.youtube,
-  },
-  {
-    key: "facebook" as const,
-    label: "Facebook",
-    href: settings.socials.facebook,
-  },
-  {
-    key: "instagram" as const,
-    label: "Instagram",
-    href: settings.socials.instagram,
-  },
-  {
-    key: "whatsapp" as const,
-    label: "WhatsApp",
-    href: settings.socials.whatsapp,
-  },
-];
+export function getSocialLinks(config: SiteSettings = settings) {
+  return [
+    {
+      key: "youtube" as const,
+      label: "YouTube",
+      href: config.socials.youtube,
+    },
+    {
+      key: "facebook" as const,
+      label: "Facebook",
+      href: config.socials.facebook,
+    },
+    {
+      key: "instagram" as const,
+      label: "Instagram",
+      href: config.socials.instagram,
+    },
+    {
+      key: "whatsapp" as const,
+      label: "WhatsApp",
+      href: config.socials.whatsapp,
+    },
+  ];
+}

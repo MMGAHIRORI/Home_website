@@ -17,7 +17,10 @@ import {
   Database,
   Download,
   ExternalLink,
+  HeartHandshake,
+  Home,
   Image as ImageIcon,
+  Landmark,
   LayoutDashboard,
   Loader2,
   LockKeyhole,
@@ -29,6 +32,7 @@ import {
   Settings,
   ShieldCheck,
   Trash2,
+  UserRound,
   X,
 } from "lucide-react";
 
@@ -49,6 +53,10 @@ const tabIcons: Record<string, typeof LayoutDashboard> = {
   news: Newspaper,
   gallery: ImageIcon,
   settings: Settings,
+  homepage: Home,
+  mahant_profiles: UserRound,
+  temples: Landmark,
+  donations: HeartHandshake,
 };
 
 function labelFor(key: string) {
@@ -913,9 +921,10 @@ function SettingsManager({
 
       <p className="mt-4 flex items-start gap-2 text-[10px] leading-5 text-muted/70">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
-        The public contact details currently rendered by the site are defined in
-        <code className="mx-1 rounded bg-cream-deep px-1 py-0.5 text-[9px]">src/lib/site.ts</code>.
-        Keep both sources consistent until the settings integration is enabled.
+        These details are read by the public website from Supabase. Changes appear
+        within about a minute after the next revalidation, and the static values in
+        <code className="mx-1 rounded bg-cream-deep px-1 py-0.5 text-[9px]">src/lib/site.ts</code>
+        remain as a fallback if a field is left blank.
       </p>
     </div>
   );

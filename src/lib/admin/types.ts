@@ -8,3 +8,7 @@ export interface AdminAdapter {
   save(collection: AdminCollection, row: AdminRow): Promise<AdminRow>;
   remove(collection: AdminCollection, row: AdminRow): Promise<void>;
 }
+
+export interface LoginState {
+  error?: string;
+}

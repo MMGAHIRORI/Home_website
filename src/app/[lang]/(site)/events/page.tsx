@@ -14,8 +14,9 @@ import { JsonLd } from "@/components/JsonLd";
 import { Ornament } from "@/components/Ornament";
 import { PageHero } from "@/components/PageHero";
 import { VisitCta } from "@/components/VisitCta";
-import { events, eventsPage, pastEvents } from "@/content/events";
-import { localizedPath, settings, siteUrl } from "@/lib/site";
+import { eventsPage } from "@/content/events";
+import { getEvents, getSiteSettings } from "@/lib/content-fetch";
+import { localizedPath, siteUrl } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
 import { ui } from "@/lib/ui";
 import { assertLang } from "@/lib/utils";
@@ -47,7 +48,10 @@ export default async function EventsPage({
 }) {
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
-  const upcoming = events.filter((event) => event.status === "upcoming");
+  const siteSettings = await getSiteSettings(lang);
+  const allEvents = await getEvents(lang);
+  const upcoming = allEvents.filter((event) => event.status === "upcoming");
+  const pastEvents = allEvents.filter((event) => event.status === "past");
 
   const collectionSchema = {
     "@context": "https://schema.org",
@@ -93,7 +97,7 @@ export default async function EventsPage({
               {eventsPage.dateNotice[lang]}
             </p>
             <a
-              href={`tel:${settings.phoneHref}`}
+              href={`tel:${siteSettings.phoneHref}`}
               className="inline-flex items-center gap-2 rounded-full border border-maroon/25 px-4 py-2 text-[10px] font-medium text-maroon transition-colors hover:border-maroon hover:bg-cream"
             >
               {lang === "hi" ? "पुष्टि के लिए फोन करें" : "Call to confirm"}
@@ -214,7 +218,7 @@ export default async function EventsPage({
             </ul>
             <p className="mt-5 flex items-start gap-2.5 border-t border-line pt-4 text-[11px] leading-6 text-muted">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
-              {settings.address[lang]}
+              {siteSettings.address[lang]}
             </p>
             <Link
               href={localizedPath(lang, "/contact")}

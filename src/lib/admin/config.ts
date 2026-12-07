@@ -162,6 +162,9 @@ export const collections: AdminCollection[] = [
       { name: "phone_href", label: "Phone (dialling)", type: "text", help: "Digits with country code, e.g. +919580094376" },
       { name: "email", label: "Email", type: "email" },
       { name: "whatsapp_href", label: "WhatsApp link", type: "url" },
+      { name: "youtube_url", label: "YouTube URL", type: "url", help: "Leave blank until an official channel is confirmed." },
+      { name: "facebook_url", label: "Facebook URL", type: "url", help: "Leave blank until an official page is confirmed." },
+      { name: "instagram_url", label: "Instagram URL", type: "url", help: "Leave blank until an official profile is confirmed." },
       { name: "address_hi", label: "Address — Hindi", type: "text" },
       { name: "address_en", label: "Address — English", type: "text" },
       { name: "location_line_hi", label: "Location line — Hindi", type: "text" },
@@ -179,7 +182,7 @@ export const collections: AdminCollection[] = [
     label: "Homepage",
     singular: "Homepage section",
     description:
-      "Edit homepage hero text, pillars, services, events, gallery, news, seva and contact sections. This is a single editable record.",
+      "Edit homepage sections such as the hero and contact call-to-action. Each section key is stored as its own row; publish a row to show it on the homepage.",
     listFields: [
       { name: "section_key", label: "Section" },
       { name: "title_hi", label: "Title — Hindi" },
@@ -201,8 +204,8 @@ export const collections: AdminCollection[] = [
       { name: "image", label: "Image path", type: "text", placeholder: "/images/example.webp" },
       { name: "published", label: "Published", type: "boolean" },
     ],
-    supportsCreate: false,
-    supportsDelete: false,
+    supportsCreate: true,
+    supportsDelete: true,
     singleton: false,
   },
   {

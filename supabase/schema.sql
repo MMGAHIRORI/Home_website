@@ -232,6 +232,9 @@ create table if not exists public.site_settings (
   phone_href text not null default '',
   email text not null default '',
   whatsapp_href text not null default '',
+  youtube_url text not null default '',
+  facebook_url text not null default '',
+  instagram_url text not null default '',
   address_hi text not null default '',
   address_en text not null default '',
   location_line_hi text not null default '',
@@ -241,6 +244,12 @@ create table if not exists public.site_settings (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Additive migrations for projects created before social links were supported.
+alter table public.site_settings
+  add column if not exists youtube_url text not null default '',
+  add column if not exists facebook_url text not null default '',
+  add column if not exists instagram_url text not null default '';
 
 alter table public.site_settings enable row level security;
 

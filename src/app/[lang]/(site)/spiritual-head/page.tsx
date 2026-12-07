@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -15,11 +16,11 @@ import { PageHero } from "@/components/PageHero";
 import { PortraitPlaceholder } from "@/components/PortraitPlaceholder";
 import { SectionHeading } from "@/components/SectionHeading";
 import { spiritualHeadPage } from "@/content/pages";
+import { getMahantProfile, getSiteSettings } from "@/lib/content-fetch";
 import {
   ashram,
   localizedPath,
   serviceNavigation,
-  settings,
   siteUrl,
 } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
@@ -35,17 +36,21 @@ export async function generateMetadata({
 }) {
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
+  const profile = await getMahantProfile("spiritual-head");
   return pageMetadata({
     lang,
     path: "/spiritual-head",
     title:
-      lang === "hi"
+      profile?.title?.[lang] ??
+      (lang === "hi"
         ? "महंत दिव्यगिरि जी महाराज — वर्तमान आध्यात्मिक प्रमुख"
-        : "Mahant Divyagiri Ji Maharaj — Current Spiritual Head",
+        : "Mahant Divyagiri Ji Maharaj — Current Spiritual Head"),
     description:
-      lang === "hi"
+      profile?.subtitle?.[lang] ??
+      (lang === "hi"
         ? "महर्षि मंगल गिरि आश्रम, अहिरोरी के वर्तमान आध्यात्मिक प्रमुख महंत दिव्यगिरि जी महाराज का परिचय एवं मार्गदर्शन।"
-        : "An introduction to Mahant Divyagiri Ji Maharaj, the current spiritual head of Maharshi Mangal Giri Ashram, Ahirori.",
+        : "An introduction to Mahant Divyagiri Ji Maharaj, the current spiritual head of Maharshi Mangal Giri Ashram, Ahirori."),
+    image: profile?.image,
   });
 }
 
@@ -58,14 +63,21 @@ export default async function SpiritualHeadPage({
 }) {
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
+  const siteSettings = await getSiteSettings(lang);
+  const profile = await getMahantProfile("spiritual-head");
+  const pageTitle = profile?.title ?? spiritualHeadPage.title;
+  const pageSubtitle = profile?.subtitle ?? spiritualHeadPage.subtitle;
+  const introParagraphs = profile?.intro?.[lang]?.length
+    ? profile.intro[lang]
+    : spiritualHeadPage.intro[lang];
 
   const pageSchema = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
     "@id": `${siteUrl}/${lang}/spiritual-head#page`,
     url: `${siteUrl}/${lang}/spiritual-head`,
-    name: spiritualHeadPage.title[lang],
-    description: spiritualHeadPage.subtitle[lang],
+    name: pageTitle[lang],
+    description: pageSubtitle[lang],
     inLanguage: lang === "hi" ? "hi-IN" : "en-IN",
     isPartOf: { "@id": `${siteUrl}/#website` },
     mainEntity: {
@@ -74,6 +86,7 @@ export default async function SpiritualHeadPage({
       jobTitle:
         lang === "hi" ? "आश्रम के आध्यात्मिक प्रमुख" : "Spiritual head of the Ashram",
       affiliation: { "@id": `${siteUrl}/#ashram` },
+      ...(profile?.image ? { image: `${siteUrl}${profile.image}` } : {}),
     },
   };
 
@@ -83,8 +96,8 @@ export default async function SpiritualHeadPage({
       <PageHero
         lang={lang}
         eyebrow={spiritualHeadPage.eyebrow[lang]}
-        title={spiritualHeadPage.title[lang]}
-        description={spiritualHeadPage.subtitle[lang]}
+        title={pageTitle[lang]}
+        description={pageSubtitle[lang]}
         breadcrumbs={[
           {
             label: { hi: "आध्यात्मिक परंपरा", en: "Spiritual tradition" },
@@ -107,17 +120,43 @@ export default async function SpiritualHeadPage({
               aria-hidden="true"
             />
             <div className="temple-arch relative overflow-hidden border-[6px] border-cream-light bg-cream-deep shadow-soft ring-1 ring-gold/40">
-              <PortraitPlaceholder
-                lang={lang}
-                title={spiritualHeadPage.portraitPlaceholderTitle[lang]}
-                text={spiritualHeadPage.portraitPlaceholderText[lang]}
-                className="min-h-[30rem] rounded-none border-0 sm:min-h-[34rem]"
-              />
+              {profile?.image ? (
+                <div className="relative aspect-[4/5]">
+                  <Image
+                    src={profile.image}
+                    alt={
+                      profile.portraitAlt?.[lang] ?? spiritualHeadPage.title[lang]
+                    }
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 90vw, 34rem"
+                    className="object-cover object-top"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-maroon-deep/80 via-transparent to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
+                    <p className="text-[9px] uppercase tracking-[0.24em] text-gold-light">
+                      {lang === "hi" ? "वर्तमान आध्यात्मिक प्रमुख" : "Current spiritual head"}
+                    </p>
+                    <p className="mt-2 font-heading text-[22px] font-semibold leading-snug text-cream">
+                      {pageTitle[lang]}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <PortraitPlaceholder
+                  lang={lang}
+                  title={spiritualHeadPage.portraitPlaceholderTitle[lang]}
+                  text={spiritualHeadPage.portraitPlaceholderText[lang]}
+                  className="min-h-[30rem] rounded-none border-0 sm:min-h-[34rem]"
+                />
+              )}
             </div>
-            <div className="absolute -bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-gold/35 bg-cream px-4 py-2 text-[9px] uppercase tracking-[0.18em] text-gold-dark shadow-card">
-              <Sparkles className="h-3 w-3" strokeWidth={1.7} aria-hidden="true" />
-              {ui.common.photoComingSoon[lang]}
-            </div>
+            {!profile?.image && (
+              <div className="absolute -bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-gold/35 bg-cream px-4 py-2 text-[9px] uppercase tracking-[0.18em] text-gold-dark shadow-card">
+                <Sparkles className="h-3 w-3" strokeWidth={1.7} aria-hidden="true" />
+                {ui.common.photoComingSoon[lang]}
+              </div>
+            )}
           </div>
 
           <div className="order-1 lg:order-2">
@@ -130,7 +169,7 @@ export default async function SpiritualHeadPage({
               }
             />
             <div className="prose-ashram mt-7">
-              {spiritualHeadPage.intro[lang].map((paragraph) => (
+              {introParagraphs.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
@@ -174,12 +213,12 @@ export default async function SpiritualHeadPage({
                 {spiritualHeadPage.cta[lang]}
               </ButtonLink>
               <ButtonLink
-                href={`tel:${settings.phoneHref}`}
+                href={`tel:${siteSettings.phoneHref}`}
                 variant="secondary"
                 showArrow={false}
               >
                 <Phone className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-                {settings.phone}
+                {siteSettings.phone}
               </ButtonLink>
             </div>
             <p className="mt-4 text-[10px] leading-5 text-muted/75">

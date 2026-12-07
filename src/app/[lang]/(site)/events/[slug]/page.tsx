@@ -16,7 +16,8 @@ import { EventCard } from "@/components/EventCard";
 import { JsonLd } from "@/components/JsonLd";
 import { PageHero } from "@/components/PageHero";
 import { VisitCta } from "@/components/VisitCta";
-import { events, getEvent } from "@/content/events";
+import { events } from "@/content/events";
+import { getEvents } from "@/lib/content-fetch";
 import { localizedPath, siteUrl } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
 import { ui } from "@/lib/ui";
@@ -35,7 +36,7 @@ export async function generateMetadata({
 }) {
   const { lang: rawLang, slug } = await params;
   const lang = assertLang(rawLang);
-  const event = getEvent(slug);
+  const event = (await getEvents(lang)).find((item) => item.slug === slug);
   if (!event) return {};
   return pageMetadata({
     lang,
@@ -53,11 +54,14 @@ export default async function EventDetailPage({
 }) {
   const { lang: rawLang, slug } = await params;
   const lang = assertLang(rawLang);
-  const event = getEvent(slug);
+  const allEvents = await getEvents(lang);
+  const event = allEvents.find((item) => item.slug === slug);
   if (!event) notFound();
 
   const date = formatDate(event.dateISO, lang);
-  const related = events.filter((candidate) => candidate.slug !== event.slug).slice(0, 3);
+  const related = allEvents
+    .filter((candidate) => candidate.slug !== event.slug)
+    .slice(0, 3);
 
   const pageSchema = {
     "@context": "https://schema.org",

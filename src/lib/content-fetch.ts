@@ -1,22 +1,76 @@
 "use server";
 
-import type { Lang } from "@/lib/types";
+import type {
+  AshramEvent,
+  EventStatus,
+  GalleryCategory,
+  GalleryItem,
+  Lang,
+  Localized,
+  NewsItem,
+  SiteSettings,
+} from "@/lib/types";
 import { createSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase-server";
-import { aboutPage, contactPage, donatePage, homePage, mahantPage, spiritualHeadPage } from "@/content/pages";
+import {
+  aboutPage,
+  donatePage,
+  homePage,
+} from "@/content/pages";
 import { events } from "@/content/events";
 import { galleryItems } from "@/content/gallery";
 import { news } from "@/content/news";
-import { services } from "@/content/services";
-import { temples } from "@/content/temples";
+import { temples, type Temple } from "@/content/temples";
 import { settings } from "@/lib/site";
+
+/**
+ * Supabase-backed content reads.
+ *
+ * Every loader treats the static content in `src/content` as the baseline and
+ * layers published Supabase rows on top. This keeps the website complete while
+ * the Ashram is still filling the CMS, and it means a partially filled row can
+ * never blank out an existing section.
+ */
+
+function clean(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function lines(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.map((item) => clean(item)).filter(Boolean);
+  }
+  if (typeof value === "string") {
+    return value
+      .split(/\r?\n/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function pair(hi: unknown, en: unknown): Localized | null {
+  const hiText = clean(hi);
+  const enText = clean(en);
+  if (!hiText && !enText) return null;
+  return { hi: hiText || enText, en: enText || hiText };
+}
+
+function localizedLines(hi: unknown, en: unknown): Localized<string[]> | null {
+  const hiLines = lines(hi);
+  const enLines = lines(en);
+  if (hiLines.length === 0 && enLines.length === 0) return null;
+  return {
+    hi: hiLines.length > 0 ? hiLines : enLines,
+    en: enLines.length > 0 ? enLines : hiLines,
+  };
+}
 
 /**
  * Fetch site settings from Supabase, falling back to static content.
  */
-export async function getSiteSettings(lang: Lang) {
-  if (!isSupabaseConfigured) {
-    return settings;
-  }
+export async function getSiteSettings(lang: Lang): Promise<SiteSettings> {
+  void lang;
+  if (!isSupabaseConfigured) return settings;
 
   const supabase = createSupabaseServerClient();
   if (!supabase) return settings;
@@ -26,26 +80,36 @@ export async function getSiteSettings(lang: Lang) {
       .from("site_settings")
       .select("*")
       .limit(1)
-      .single();
+      .maybeSingle();
 
     if (error || !data) return settings;
 
+    const phone = clean(data.phone) || settings.phone;
+    const digits = phone.replace(/\D/g, "");
+    const phoneHref =
+      clean(data.phone_href) ||
+      (digits ? `+${digits}` : settings.phoneHref);
+    const whatsappHref =
+      clean(data.whatsapp_href) ||
+      (digits ? `https://wa.me/${digits}` : settings.whatsappHref);
+
     return {
-      phone: data.phone || settings.phone,
-      phoneHref: data.phone_href || settings.phoneHref,
-      email: data.email || settings.email,
-      whatsappHref: data.whatsapp_href || settings.whatsappHref,
-      address: {
-        hi: data.address_hi || settings.address.hi,
-        en: data.address_en || settings.address.en,
+      phone,
+      phoneHref,
+      email: clean(data.email) || settings.email,
+      whatsappHref,
+      address: pair(data.address_hi, data.address_en) ?? settings.address,
+      locationLine:
+        pair(data.location_line_hi, data.location_line_en) ?? settings.locationLine,
+      mapQuery: clean(data.map_query) || settings.mapQuery,
+      mapEmbedUrl: clean(data.map_embed_url) || settings.mapEmbedUrl,
+      socials: {
+        ...settings.socials,
+        youtube: clean(data.youtube_url) || settings.socials.youtube,
+        facebook: clean(data.facebook_url) || settings.socials.facebook,
+        instagram: clean(data.instagram_url) || settings.socials.instagram,
+        whatsapp: whatsappHref,
       },
-      locationLine: {
-        hi: data.location_line_hi || settings.locationLine.hi,
-        en: data.location_line_en || settings.locationLine.en,
-      },
-      mapQuery: data.map_query || settings.mapQuery,
-      mapEmbedUrl: data.map_embed_url || settings.mapEmbedUrl,
-      socials: settings.socials,
     };
   } catch {
     return settings;
@@ -56,9 +120,8 @@ export async function getSiteSettings(lang: Lang) {
  * Fetch homepage content from Supabase, falling back to static content.
  */
 export async function getHomePage(lang: Lang) {
-  if (!isSupabaseConfigured) {
-    return homePage;
-  }
+  void lang;
+  if (!isSupabaseConfigured) return homePage;
 
   const supabase = createSupabaseServerClient();
   if (!supabase) return homePage;
@@ -71,38 +134,26 @@ export async function getHomePage(lang: Lang) {
 
     if (error || !data || data.length === 0) return homePage;
 
-    // Build a homePage-like object from Supabase rows
-    const rowsBySection: Record<string, any> = {};
+    const rowsBySection: Record<string, Record<string, unknown>> = {};
     for (const row of data) {
-      rowsBySection[row.section_key] = row;
+      const key = clean(row.section_key);
+      if (key) rowsBySection[key] = row;
     }
+
+    const hero = rowsBySection.hero;
+    const contact = rowsBySection.contact;
 
     return {
       ...homePage,
-      eyebrow: {
-        hi: rowsBySection.hero?.title_hi ?? homePage.eyebrow.hi,
-        en: rowsBySection.hero?.title_en ?? homePage.eyebrow.en,
-      },
-      title: {
-        hi: rowsBySection.hero?.title_hi ?? homePage.title.hi,
-        en: rowsBySection.hero?.title_en ?? homePage.title.en,
-      },
-      subtitle: {
-        hi: rowsBySection.hero?.subtitle_hi ?? homePage.subtitle.hi,
-        en: rowsBySection.hero?.subtitle_en ?? homePage.subtitle.en,
-      },
-      primaryCta: {
-        hi: rowsBySection.hero?.cta_label_hi ?? homePage.primaryCta.hi,
-        en: rowsBySection.hero?.cta_label_en ?? homePage.primaryCta.en,
-      },
-      secondaryCta: {
-        hi: rowsBySection.services?.cta_label_hi ?? homePage.secondaryCta.hi,
-        en: rowsBySection.services?.cta_label_en ?? homePage.secondaryCta.en,
-      },
-      tertiaryCta: {
-        hi: rowsBySection.contact?.cta_label_hi ?? homePage.tertiaryCta.hi,
-        en: rowsBySection.contact?.cta_label_en ?? homePage.tertiaryCta.en,
-      },
+      eyebrow: homePage.eyebrow,
+      title: pair(hero?.title_hi, hero?.title_en) ?? homePage.title,
+      subtitle: pair(hero?.subtitle_hi, hero?.subtitle_en) ?? homePage.subtitle,
+      primaryCta:
+        pair(hero?.cta_label_hi, hero?.cta_label_en) ?? homePage.primaryCta,
+      secondaryCta: homePage.secondaryCta,
+      tertiaryCta:
+        pair(contact?.cta_label_hi, contact?.cta_label_en) ??
+        homePage.tertiaryCta,
     };
   } catch {
     return homePage;
@@ -110,12 +161,11 @@ export async function getHomePage(lang: Lang) {
 }
 
 /**
- * Fetch events from Supabase, falling back to static content.
+ * Fetch events from Supabase, layered over the static programme list.
  */
-export async function getEvents(lang: Lang) {
-  if (!isSupabaseConfigured) {
-    return events;
-  }
+export async function getEvents(lang: Lang): Promise<AshramEvent[]> {
+  void lang;
+  if (!isSupabaseConfigured) return events;
 
   const supabase = createSupabaseServerClient();
   if (!supabase) return events;
@@ -127,52 +177,70 @@ export async function getEvents(lang: Lang) {
       .eq("published", true)
       .order("date_iso", { ascending: true, nullsFirst: false });
 
-    if (error || !data) return events;
+    if (error || !data || data.length === 0) return events;
 
-    return data.map((event: any) => ({
-      slug: event.slug,
-      title: {
-        hi: event.title_hi,
-        en: event.title_en,
-      },
-      summary: {
-        hi: event.summary_hi,
-        en: event.summary_en,
-      },
-      description: {
-        hi: Array.isArray(event.description_hi)
-          ? event.description_hi
-          : [event.description_hi],
-        en: Array.isArray(event.description_en)
-          ? event.description_en
-          : [event.description_en],
-      },
-      dateISO: event.date_iso,
-      dateNote: {
-        hi: event.date_note_hi,
-        en: event.date_note_en,
-      },
-      location: {
-        hi: event.location_hi,
-        en: event.location_en,
-      },
-      image: event.image || undefined,
-      imageAlt: undefined,
-      status: event.status || "upcoming",
-      featured: event.featured ?? false,
-    }));
+    const staticBySlug = new Map(events.map((event) => [event.slug, event]));
+
+    const remote = data
+      .map((event: Record<string, unknown>): AshramEvent | null => {
+        const slug = clean(event.slug);
+        const title = pair(event.title_hi, event.title_en);
+        if (!slug || !title) return null;
+        const base = staticBySlug.get(slug);
+
+        const status: EventStatus =
+          event.status === "past"
+            ? "past"
+            : event.status === "upcoming"
+              ? "upcoming"
+              : base?.status ?? "upcoming";
+
+        return {
+          slug,
+          title,
+          summary:
+            pair(event.summary_hi, event.summary_en) ??
+            base?.summary ?? { hi: "", en: "" },
+          description:
+            localizedLines(event.description_hi, event.description_en) ??
+            base?.description ?? {
+              hi: [],
+              en: [],
+            },
+          dateISO: clean(event.date_iso) || base?.dateISO || null,
+          dateNote:
+            pair(event.date_note_hi, event.date_note_en) ??
+            base?.dateNote ?? { hi: "", en: "" },
+          location:
+            pair(event.location_hi, event.location_en) ??
+            base?.location ?? { hi: "", en: "" },
+          image: clean(event.image) || base?.image,
+          status,
+          featured:
+            typeof event.featured === "boolean"
+              ? event.featured
+              : base?.featured ?? false,
+        };
+      })
+      .filter((event): event is AshramEvent => event !== null);
+
+    if (remote.length === 0) return events;
+
+    const remoteBySlug = new Map(remote.map((event) => [event.slug, event]));
+    const merged = events.map((event) => remoteBySlug.get(event.slug) ?? event);
+    const known = new Set(events.map((event) => event.slug));
+    return [...merged, ...remote.filter((event) => !known.has(event.slug))];
   } catch {
     return events;
   }
 }
 
 /**
- * Fetch news from Supabase, falling back to static content.
+ * Fetch news from Supabase, layered over the static announcements.
  */
-export async function getNews(lang: Lang) {
-  if (!isSupabaseConfigured) {
-    return news;
-  }
+export async function getNews(lang: Lang): Promise<NewsItem[]> {
+  void lang;
+  if (!isSupabaseConfigured) return news;
 
   const supabase = createSupabaseServerClient();
   if (!supabase) return news;
@@ -184,31 +252,49 @@ export async function getNews(lang: Lang) {
       .eq("published", true)
       .order("published_at", { ascending: false, nullsFirst: false });
 
-    if (error || !data) return news;
+    if (error || !data || data.length === 0) return news;
 
-    return data.map((item: any) => ({
-      slug: item.slug,
-      title: {
-        hi: item.title_hi,
-        en: item.title_en,
-      },
-      excerpt: {
-        hi: item.excerpt_hi,
-        en: item.excerpt_en,
-      },
-      body: {
-        hi: Array.isArray(item.body_hi) ? item.body_hi : [item.body_hi],
-        en: Array.isArray(item.body_en) ? item.body_en : [item.body_en],
-      },
-      publishedAt: item.published_at,
-      category: {
-        hi: item.category_hi,
-        en: item.category_en,
-      },
-      image: item.image || undefined,
-      imageAlt: undefined,
-      featured: item.featured ?? false,
-    }));
+    const staticBySlug = new Map(news.map((item) => [item.slug, item]));
+
+    const remote = data
+      .map((item: Record<string, unknown>): NewsItem | null => {
+        const slug = clean(item.slug);
+        const title = pair(item.title_hi, item.title_en);
+        if (!slug || !title) return null;
+        const base = staticBySlug.get(slug);
+
+        return {
+          slug,
+          title,
+          excerpt:
+            pair(item.excerpt_hi, item.excerpt_en) ??
+            base?.excerpt ?? { hi: "", en: "" },
+          body:
+            localizedLines(item.body_hi, item.body_en) ??
+            base?.body ?? { hi: [], en: [] },
+          publishedAt:
+            clean(item.published_at) || base?.publishedAt || null,
+          category:
+            pair(item.category_hi, item.category_en) ??
+            base?.category ?? {
+              hi: "आश्रम सूचना",
+              en: "Ashram notice",
+            },
+          image: clean(item.image) || base?.image,
+          featured:
+            typeof item.featured === "boolean"
+              ? item.featured
+              : base?.featured ?? false,
+        };
+      })
+      .filter((item): item is NewsItem => item !== null);
+
+    if (remote.length === 0) return news;
+
+    const remoteBySlug = new Map(remote.map((item) => [item.slug, item]));
+    const merged = news.map((item) => remoteBySlug.get(item.slug) ?? item);
+    const known = new Set(news.map((item) => item.slug));
+    return [...remote.filter((item) => !known.has(item.slug)), ...merged];
   } catch {
     return news;
   }
@@ -217,13 +303,22 @@ export async function getNews(lang: Lang) {
 /**
  * Fetch gallery items from Supabase, falling back to static content.
  */
-export async function getGalleryItems(lang: Lang) {
-  if (!isSupabaseConfigured) {
-    return galleryItems;
-  }
+export async function getGalleryItems(lang: Lang): Promise<GalleryItem[]> {
+  void lang;
+  if (!isSupabaseConfigured) return galleryItems;
 
   const supabase = createSupabaseServerClient();
   if (!supabase) return galleryItems;
+
+  const categories: GalleryCategory[] = [
+    "mahant",
+    "darshan",
+    "festivals",
+    "katha",
+    "bhandara",
+    "ashram",
+    "videos",
+  ];
 
   try {
     const { data, error } = await supabase
@@ -232,35 +327,53 @@ export async function getGalleryItems(lang: Lang) {
       .eq("published", true)
       .order("sort_order", { ascending: true });
 
-    if (error || !data) return galleryItems;
+    if (error || !data || data.length === 0) return galleryItems;
 
-    return data.map((item: any) => ({
-      id: item.id,
-      category: item.category as any,
-      src: item.src,
-      width: item.width,
-      height: item.height,
-      alt: {
-        hi: item.alt_hi,
-        en: item.alt_en,
-      },
-      caption: {
-        hi: item.caption_hi,
-        en: item.caption_en,
-      },
-    }));
+    const remote = data
+      .map((item: Record<string, unknown>): GalleryItem | null => {
+        const src = clean(item.src);
+        if (!src) return null;
+
+        const category = categories.includes(item.category as GalleryCategory)
+          ? (item.category as GalleryCategory)
+          : "ashram";
+        const alt = pair(item.alt_hi, item.alt_en) ?? { hi: "", en: "" };
+
+        return {
+          id: clean(item.id) || src,
+          category,
+          src,
+          width: Number(item.width) > 0 ? Number(item.width) : 1200,
+          height: Number(item.height) > 0 ? Number(item.height) : 800,
+          alt,
+          caption: pair(item.caption_hi, item.caption_en) ?? alt,
+        };
+      })
+      .filter((item): item is GalleryItem => item !== null);
+
+    if (remote.length === 0) return galleryItems;
+
+    const remoteBySrc = new Map(remote.map((item) => [item.src, item]));
+    const merged = galleryItems.map(
+      (item) => remoteBySrc.get(item.src) ?? item,
+    );
+    const known = new Set(galleryItems.map((item) => item.src));
+    return [...merged, ...remote.filter((item) => !known.has(item.src))];
   } catch {
     return galleryItems;
   }
 }
 
 /**
- * Fetch temples from Supabase, falling back to static content.
+ * Fetch temples from Supabase.
+ *
+ * The Ashram may have filled only a few rows so far, so the static list acts as
+ * the baseline and Supabase rows override it slug by slug. New rows created in
+ * the admin panel are appended.
  */
-export async function getTemples(lang: Lang) {
-  if (!isSupabaseConfigured) {
-    return temples;
-  }
+export async function getTemples(lang: Lang): Promise<Temple[]> {
+  void lang;
+  if (!isSupabaseConfigured) return temples;
 
   const supabase = createSupabaseServerClient();
   if (!supabase) return temples;
@@ -272,65 +385,107 @@ export async function getTemples(lang: Lang) {
       .eq("published", true)
       .order("sort_order", { ascending: true });
 
-    if (error || !data) return temples;
+    if (error || !data || data.length === 0) return temples;
 
-    return data.map((temple: any) => ({
-      slug: temple.slug,
-      name: {
-        hi: temple.name_hi,
-        en: temple.name_en,
-      },
-      englishName: temple.name_en,
-      category: {
-        hi: temple.category_hi,
-        en: temple.category_en,
-      },
-      description: {
-        hi: temple.description_hi ?? "",
-        en: temple.description_en ?? "",
-      },
-      details: temple.darshan_hi || temple.aarti_hi || temple.darshan_en || temple.aarti_en
-        ? {
-            darshan: {
-              hi: temple.darshan_hi ?? "",
-              en: temple.darshan_en ?? "",
+    const staticBySlug = new Map(temples.map((temple) => [temple.slug, temple]));
+
+    const remote = data
+      .map((row: Record<string, unknown>): Temple | null => {
+        const slug = clean(row.slug);
+        if (!slug) return null;
+
+        const base = staticBySlug.get(slug);
+        const name =
+          pair(row.name_hi, row.name_en) ??
+          base?.name ?? { hi: "मंदिर", en: "Temple" };
+        const descriptionLines = localizedLines(
+          row.description_hi,
+          row.description_en,
+        );
+        const darshan = pair(row.darshan_hi, row.darshan_en);
+        const aarti = pair(row.aarti_hi, row.aarti_en);
+        const image = clean(row.image) || base?.image;
+        const imageAlt =
+          pair(row.image_alt_hi, row.image_alt_en) ??
+          (clean(row.image) && clean(row.image) !== base?.image
+            ? name
+            : base?.imageAlt);
+
+        return {
+          slug,
+          name,
+          englishName: clean(row.name_en) || name.en,
+          category:
+            pair(row.category_hi, row.category_en) ??
+            base?.category ?? { hi: "मंदिर", en: "Temple" },
+          description: descriptionLines
+            ? {
+                hi: descriptionLines.hi.join("\n\n"),
+                en: descriptionLines.en.join("\n\n"),
+              }
+            : base?.description ?? { hi: "", en: "" },
+          details:
+            darshan || aarti || base?.details
+              ? {
+                  darshan: darshan ?? base?.details?.darshan,
+                  aarti: aarti ?? base?.details?.aarti,
+                }
+              : undefined,
+          image,
+          imageAlt,
+          imageCaption:
+            base?.imageCaption ?? {
+              hi: name.hi,
+              en: name.en,
             },
-            aarti: {
-              hi: temple.aarti_hi ?? "",
-              en: temple.aarti_en ?? "",
-            },
-          }
-        : undefined,
-      image: temple.image || undefined,
-      imageAlt: {
-        hi: temple.image_alt_hi ?? "",
-        en: temple.image_alt_en ?? "",
-      },
-      imageCaption: {
-        hi: temple.name_hi,
-        en: temple.name_en,
-      },
-      isMain: temple.is_main ?? false,
-    }));
+          isMain: row.is_main === true || base?.isMain === true,
+        };
+      })
+      .filter((temple): temple is Temple => temple !== null);
+
+    if (remote.length === 0) return temples;
+
+    const remoteBySlug = new Map(remote.map((temple) => [temple.slug, temple]));
+    const merged = temples.map((temple) => {
+      const override = remoteBySlug.get(temple.slug);
+      if (!override) return temple;
+      return {
+        ...temple,
+        ...override,
+        // Description paragraphs are stored as text[]; preserve the edited
+        // paragraphs when the row has any, otherwise keep the static copy.
+        description:
+          (override.description.hi || override.description.en)
+            ? override.description
+            : temple.description,
+      };
+    });
+    const known = new Set(temples.map((temple) => temple.slug));
+    return [...merged, ...remote.filter((temple) => !known.has(temple.slug))];
   } catch {
     return temples;
   }
 }
 
+export interface MahantProfileOverride {
+  title?: Localized;
+  subtitle?: Localized;
+  intro?: Localized<string[]>;
+  image?: string;
+  portraitAlt?: Localized;
+  portraitCaption?: Localized;
+}
+
 /**
- * Fetch Mahant profile from Supabase, falling back to static content.
+ * Fetch an optional Mahant profile override from Supabase.
  */
-export async function getMahantProfile(slug: string, lang: Lang) {
-  if (!isSupabaseConfigured) {
-    const mahant = slug === "mahant-ji" ? mahantPage : spiritualHeadPage;
-    return mahant;
-  }
+export async function getMahantProfile(
+  slug: string,
+): Promise<MahantProfileOverride | null> {
+  if (!isSupabaseConfigured) return null;
 
   const supabase = createSupabaseServerClient();
-  if (!supabase) {
-    const mahant = slug === "mahant-ji" ? mahantPage : spiritualHeadPage;
-    return mahant;
-  }
+  if (!supabase) return null;
 
   try {
     const { data, error } = await supabase
@@ -338,69 +493,29 @@ export async function getMahantProfile(slug: string, lang: Lang) {
       .select("*")
       .eq("slug", slug)
       .eq("published", true)
-      .single();
+      .maybeSingle();
 
-    if (error || !data) {
-      const mahant = slug === "mahant-ji" ? mahantPage : spiritualHeadPage;
-      return mahant;
+    if (error || !data) return null;
+
+    const override: MahantProfileOverride = {};
+    const title = pair(data.title_hi, data.title_en);
+    const subtitle = pair(data.subtitle_hi, data.subtitle_en);
+    const intro = localizedLines(data.body_hi, data.body_en);
+    const image = clean(data.image);
+    const alt = pair(data.image_alt_hi, data.image_alt_en);
+
+    if (title) override.title = title;
+    if (subtitle) override.subtitle = subtitle;
+    if (intro) override.intro = intro;
+    if (image) override.image = image;
+    if (alt) {
+      override.portraitAlt = alt;
+      override.portraitCaption = title ?? alt;
     }
 
-    return {
-      eyebrow: {
-        hi: "आध्यात्मिक परंपरा",
-        en: "Spiritual tradition",
-      },
-      title: {
-        hi: data.title_hi,
-        en: data.title_en,
-      },
-      subtitle: {
-        hi: data.subtitle_hi,
-        en: data.subtitle_en,
-      },
-      portraitAlt: {
-        hi: data.image_alt_hi,
-        en: data.image_alt_en,
-      },
-      portraitCaption: {
-        hi: data.title_hi,
-        en: data.title_en,
-      },
-      intro: {
-        hi: Array.isArray(data.body_hi) ? data.body_hi : [data.body_hi],
-        en: Array.isArray(data.body_en) ? data.body_en : [data.body_en],
-      },
-      sections: [],
-      mediaTitle: {
-        hi: "उपलब्ध छायाचित्र",
-        en: "Available photographs",
-      },
-      archiveTitle: {
-        hi: "उपलब्ध पुरालेख",
-        en: "Available archive",
-      },
-      archiveCaption: {
-        hi: "आश्रम परंपरा को दर्शाता उपलब्ध पुरालेख निमंत्रण",
-        en: "An available archival invitation reflecting the Ashram tradition",
-      },
-      videoNote: {
-        hi: "उनसे जुड़े आधिकारिक वीडियो उपलब्ध होने पर यहाँ जोड़े जाएँगे।",
-        en: "Official videos connected with him will be added here when available.",
-      },
-      currentHead: {
-        title: { hi: "वर्तमान आध्यात्मिक नेतृत्व", en: "Current spiritual leadership" },
-        text: { hi: "", en: "" },
-        cta: { hi: "प्रोफ़ाइल देखें", en: "View profile" },
-      },
-      servicesTitle: { hi: "आश्रम सेवाएँ", en: "Ashram services" },
-      servicesText: { hi: "", en: "" },
-      cta: { hi: "प्रोफ़ाइल देखें", en: "View profile" },
-      predecessorTitle: { hi: "", en: "" },
-      predecessorText: { hi: "", en: "" },
-    };
+    return Object.keys(override).length > 0 ? override : null;
   } catch {
-    const mahant = slug === "mahant-ji" ? mahantPage : spiritualHeadPage;
-    return mahant;
+    return null;
   }
 }
 
@@ -408,9 +523,8 @@ export async function getMahantProfile(slug: string, lang: Lang) {
  * Fetch About page content from Supabase, falling back to static content.
  */
 export async function getAboutPage(lang: Lang) {
-  if (!isSupabaseConfigured) {
-    return aboutPage;
-  }
+  void lang;
+  if (!isSupabaseConfigured) return aboutPage;
 
   const supabase = createSupabaseServerClient();
   if (!supabase) return aboutPage;
@@ -423,59 +537,64 @@ export async function getAboutPage(lang: Lang) {
 
     if (error || !data || data.length === 0) return aboutPage;
 
-    const rowsBySection: Record<string, any> = {};
+    const rowsBySection: Record<string, Record<string, unknown>> = {};
     for (const row of data) {
-      rowsBySection[row.section_key] = row;
+      const key = clean(row.section_key);
+      if (key) rowsBySection[key] = row;
     }
+
+    const introRows = localizedLines(
+      rowsBySection.intro?.body_hi,
+      rowsBySection.intro?.body_en,
+    );
+    const significanceRows = localizedLines(
+      rowsBySection.significance?.body_hi,
+      rowsBySection.significance?.body_en,
+    );
 
     return {
       ...aboutPage,
       intro: {
-        eyebrow: rowsBySection.intro?.eyebrow_hi ?? aboutPage.intro.eyebrow.hi,
-        title: {
-          hi: rowsBySection.intro?.title_hi ?? aboutPage.intro.title.hi,
-          en: rowsBySection.intro?.title_en ?? aboutPage.intro.title.en,
-        },
-        paragraphs: {
-          hi: rowsBySection.intro?.body_hi ?? aboutPage.intro.paragraphs.hi,
-          en: rowsBySection.intro?.body_en ?? aboutPage.intro.paragraphs.en,
-        },
-        link: (aboutPage.intro as any).link,
-        imageCaption: (aboutPage.intro as any).imageCaption,
-      } as any,
+        ...aboutPage.intro,
+        eyebrow:
+          pair(
+            rowsBySection.intro?.subtitle_hi,
+            rowsBySection.intro?.subtitle_en,
+          ) ?? aboutPage.intro.eyebrow,
+        title:
+          pair(rowsBySection.intro?.title_hi, rowsBySection.intro?.title_en) ??
+          aboutPage.intro.title,
+        paragraphs: introRows ?? aboutPage.intro.paragraphs,
+      },
       mission: {
-        title: {
-          hi: rowsBySection.mission?.title_hi ?? aboutPage.mission.title.hi,
-          en: rowsBySection.mission?.title_en ?? aboutPage.mission.title.en,
-        },
-        text: {
-          hi: rowsBySection.mission?.body_hi ?? aboutPage.mission.text.hi,
-          en: rowsBySection.mission?.body_en ?? aboutPage.mission.text.en,
-        },
+        title:
+          pair(rowsBySection.mission?.title_hi, rowsBySection.mission?.title_en) ??
+          aboutPage.mission.title,
+        text:
+          pair(rowsBySection.mission?.body_hi, rowsBySection.mission?.body_en) ??
+          aboutPage.mission.text,
       },
       vision: {
-        title: {
-          hi: rowsBySection.vision?.title_hi ?? aboutPage.vision.title.hi,
-          en: rowsBySection.vision?.title_en ?? aboutPage.vision.title.en,
-        },
-        text: {
-          hi: rowsBySection.vision?.body_hi ?? aboutPage.vision.text.hi,
-          en: rowsBySection.vision?.body_en ?? aboutPage.vision.text.en,
-        },
+        title:
+          pair(rowsBySection.vision?.title_hi, rowsBySection.vision?.title_en) ??
+          aboutPage.vision.title,
+        text:
+          pair(rowsBySection.vision?.body_hi, rowsBySection.vision?.body_en) ??
+          aboutPage.vision.text,
       },
       significance: {
-        eyebrow: {
-          hi: rowsBySection.significance?.eyebrow_hi ?? aboutPage.significance.eyebrow.hi,
-          en: rowsBySection.significance?.eyebrow_en ?? aboutPage.significance.eyebrow.en,
-        },
-        title: {
-          hi: rowsBySection.significance?.title_hi ?? aboutPage.significance.title.hi,
-          en: rowsBySection.significance?.title_en ?? aboutPage.significance.title.en,
-        },
-        paragraphs: {
-          hi: rowsBySection.significance?.body_hi ?? aboutPage.significance.paragraphs.hi,
-          en: rowsBySection.significance?.body_en ?? aboutPage.significance.paragraphs.en,
-        },
+        ...aboutPage.significance,
+        eyebrow:
+          pair(
+            rowsBySection.significance?.subtitle_hi,
+            rowsBySection.significance?.subtitle_en,
+          ) ?? aboutPage.significance.eyebrow,
+        title:
+          pair(
+            rowsBySection.significance?.title_hi,
+            rowsBySection.significance?.title_en,
+          ) ?? aboutPage.significance.title,
+        paragraphs: significanceRows ?? aboutPage.significance.paragraphs,
       },
     };
   } catch {
@@ -483,32 +602,36 @@ export async function getAboutPage(lang: Lang) {
   }
 }
 
+export interface SevaPurpose {
+  slug: string;
+  title: Localized;
+  category?: Localized;
+  description: Localized<string[]>;
+  ctaLabel: Localized;
+  ctaHref: string;
+  image?: string;
+}
+
 /**
- * Fetch donations from Supabase, falling back to static content.
+ * Fetch donation / seva purposes from Supabase with a static fallback.
  */
-export async function getDonations(lang: Lang) {
-  if (!isSupabaseConfigured) {
-    return donatePage.purposes[lang].map((p, i) => ({
-      slug: `donation-${i}`,
-      title: p,
-      description: "",
-      ctaLabel: lang === "hi" ? "संपर्क करें" : "Contact us",
-      ctaHref: "/contact",
-      published: true,
-    }));
-  }
+export async function getDonations(lang: Lang): Promise<SevaPurpose[]> {
+  void lang;
+  const fallback: SevaPurpose[] = donatePage.purposes.hi.map((_, index) => ({
+    slug: `seva-${index + 1}`,
+    title: {
+      hi: donatePage.purposes.hi[index],
+      en: donatePage.purposes.en[index] ?? donatePage.purposes.hi[index],
+    },
+    description: { hi: [], en: [] },
+    ctaLabel: { hi: "संपर्क करें", en: "Contact us" },
+    ctaHref: "/contact",
+  }));
+
+  if (!isSupabaseConfigured) return fallback;
 
   const supabase = createSupabaseServerClient();
-  if (!supabase) {
-    return donatePage.purposes[lang].map((p, i) => ({
-      slug: `donation-${i}`,
-      title: p,
-      description: "",
-      ctaLabel: lang === "hi" ? "संपर्क करें" : "Contact us",
-      ctaHref: "/contact",
-      published: true,
-    }));
-  }
+  if (!supabase) return fallback;
 
   try {
     const { data, error } = await supabase
@@ -517,51 +640,36 @@ export async function getDonations(lang: Lang) {
       .eq("published", true)
       .order("sort_order", { ascending: true });
 
-    if (error || !data) {
-      return donatePage.purposes[lang].map((p, i) => ({
-        slug: `donation-${i}`,
-        title: p,
-        description: "",
-        ctaLabel: lang === "hi" ? "संपर्क करें" : "Contact us",
-        ctaHref: "/contact",
-        published: true,
-      }));
-    }
+    if (error || !data || data.length === 0) return fallback;
 
-    return data.map((item: any) => ({
-      slug: item.slug,
-      title: {
-        hi: item.title_hi,
-        en: item.title_en,
-      },
-      category: {
-        hi: item.category_hi,
-        en: item.category_en,
-      },
-      description: {
-        hi: Array.isArray(item.description_hi)
-          ? item.description_hi
-          : [item.description_hi],
-        en: Array.isArray(item.description_en)
-          ? item.description_en
-          : [item.description_en],
-      },
-      ctaLabel: {
-        hi: item.cta_label_hi,
-        en: item.cta_label_en,
-      },
-      ctaHref: item.cta_href_hi || item.cta_href_en || "/contact",
-      image: item.image || undefined,
-      published: item.published ?? false,
-    }));
+    const remote = data
+      .map((item: Record<string, unknown>, index: number): SevaPurpose | null => {
+        const title = pair(item.title_hi, item.title_en);
+        if (!title) return null;
+
+        return {
+          slug: clean(item.slug) || `seva-${index + 1}`,
+          title,
+          category: pair(item.category_hi, item.category_en) ?? undefined,
+          description:
+            localizedLines(item.description_hi, item.description_en) ?? {
+              hi: [],
+              en: [],
+            },
+          ctaLabel:
+            pair(item.cta_label_hi, item.cta_label_en) ?? {
+              hi: "संपर्क करें",
+              en: "Contact us",
+            },
+          ctaHref:
+            clean(item.cta_href_hi) || clean(item.cta_href_en) || "/contact",
+          image: clean(item.image) || undefined,
+        };
+      })
+      .filter((item): item is SevaPurpose => item !== null);
+
+    return remote.length > 0 ? remote : fallback;
   } catch {
-    return donatePage.purposes[lang].map((p, i) => ({
-      slug: `donation-${i}`,
-      title: p,
-      description: "",
-      ctaLabel: lang === "hi" ? "संपर्क करें" : "Contact us",
-      ctaHref: "/contact",
-      published: true,
-    }));
+    return fallback;
   }
 }

@@ -1,15 +1,37 @@
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+import {
+  isSupabaseConfigured,
+  supabasePublishableKey,
+  supabaseUrl,
+} from "@/lib/supabase/env";
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseServiceKey);
+export { isSupabaseConfigured };
 
+/**
+ * Public, RLS-bound client for server-side content reads.
+ *
+ * This intentionally uses the publishable/anon key rather than the service
+ * role key: public pages may only read rows that RLS exposes (published
+ * content). The service role key is never required for rendering the site.
+ */
 export function createSupabaseServerClient() {
-  if (!supabaseUrl || !supabaseServiceKey) {
-    return null;
-  }
-  return createClient(supabaseUrl, supabaseServiceKey, {
+  if (!isSupabaseConfigured) return null;
+
+  return createClient(supabaseUrl, supabasePublishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+/**
+ * Privileged client for server-only writes (contact and donation enquiries).
+ * Returns null when SUPABASE_SERVICE_ROLE_KEY is not set.
+ */
+export function createSupabaseServiceClient() {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!supabaseUrl || !serviceKey) return null;
+
+  return createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }

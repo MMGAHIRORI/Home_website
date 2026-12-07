@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
-import type { Lang } from "@/lib/types";
-import { localizedPath, settings } from "@/lib/site";
+import type { Lang, SiteSettings } from "@/lib/types";
+import { localizedPath } from "@/lib/site";
 import { ui } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,13 @@ const initialState: FormState = {
   website: "",
 };
 
-export function ContactForm({ lang }: { lang: Lang }) {
+export function ContactForm({
+  lang,
+  siteSettings,
+}: {
+  lang: Lang;
+  siteSettings: SiteSettings;
+}) {
   const [form, setForm] = useState<FormState>(initialState);
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error" | "unavailable">("idle");
   const [errorMessage, setErrorMessage] = useState("");
@@ -230,16 +236,16 @@ export function ContactForm({ lang }: { lang: Lang }) {
               </div>
               <div className="mt-3 flex flex-wrap gap-3 pl-6 text-[11px]">
                 <a
-                  href={`mailto:${settings.email}`}
+                  href={`mailto:${siteSettings.email}`}
                   className="text-maroon underline decoration-gold/60 underline-offset-2"
                 >
-                  {settings.email}
+                  {siteSettings.email}
                 </a>
                 <a
-                  href={`tel:${settings.phoneHref}`}
+                  href={`tel:${siteSettings.phoneHref}`}
                   className="text-maroon underline decoration-gold/60 underline-offset-2"
                 >
-                  {settings.phone}
+                  {siteSettings.phone}
                 </a>
               </div>
             </div>

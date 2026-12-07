@@ -82,6 +82,9 @@ export function buildAdminSeed(): AdminSeed {
         location_line_en: settings.locationLine.en,
         map_query: settings.mapQuery,
         map_embed_url: settings.mapEmbedUrl,
+        youtube_url: settings.socials.youtube,
+        facebook_url: settings.socials.facebook,
+        instagram_url: settings.socials.instagram,
       },
     ],
     homepage: [

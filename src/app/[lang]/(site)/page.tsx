@@ -7,10 +7,7 @@ import {
   ChevronDown,
   Flame,
   HeartHandshake,
-  Mail,
   MapPin,
-  MessageCircle,
-  Phone,
   Quote,
   Sparkles,
 } from "lucide-react";
@@ -30,15 +27,12 @@ import {
   getGalleryItems,
   getHomePage,
   getNews,
-  getSiteSettings,
 } from "@/lib/content-fetch";
 import { services } from "@/content/services";
 import {
   ashram,
   localizedPath,
-  mapsLink,
   siteUrl,
-  whatsappLink,
 } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
 import { ui } from "@/lib/ui";
@@ -82,7 +76,6 @@ export default async function HomePage({
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
   const homePageData = await getHomePage(lang);
-  const siteSettings = await getSiteSettings(lang);
   const featuredEventsRaw = await getEvents(lang);
   const featuredNewsRaw = await getNews(lang);
   const homeGalleryRaw = await getGalleryItems(lang);
@@ -223,7 +216,7 @@ export default async function HomePage({
                   fill
                   priority
                   sizes="(max-width: 1024px) 90vw, 30rem"
-                  className="object-cover object-top"
+                  className="object-cover object-center"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-maroon-deep/85 via-maroon-deep/10 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">

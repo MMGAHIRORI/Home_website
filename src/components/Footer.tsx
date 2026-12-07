@@ -8,12 +8,11 @@ import {
   Phone,
   Youtube,
 } from "lucide-react";
-import type { Lang } from "@/lib/types";
+import type { Lang, SiteSettings } from "@/lib/types";
 import {
+  getSocialLinks,
   localizedPath,
   serviceNavigation,
-  settings,
-  socialLinks,
 } from "@/lib/site";
 import { ui } from "@/lib/ui";
 import { Logo } from "./Logo";
@@ -27,8 +26,15 @@ const iconMap = {
   whatsapp: MessageCircle,
 } as const;
 
-export function Footer({ lang }: { lang: Lang }) {
+export function Footer({
+  lang,
+  siteSettings,
+}: {
+  lang: Lang;
+  siteSettings: SiteSettings;
+}) {
   const year = new Date().getFullYear();
+  const socialLinks = getSocialLinks(siteSettings);
   const missingSocial = socialLinks.some((social) => !social.href);
 
   return (
@@ -138,21 +144,21 @@ export function Footer({ lang }: { lang: Lang }) {
             <address className="mt-5 space-y-3.5 not-italic">
               <p className="flex items-start gap-2.5 text-[12px] leading-6 text-cream/60">
                 <MapPin className="mt-1 h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
-                {settings.address[lang]}
+                {siteSettings.address[lang]}
               </p>
               <a
-                href={`tel:${settings.phoneHref}`}
+                href={`tel:${siteSettings.phoneHref}`}
                 className="flex items-center gap-2.5 text-[12px] text-cream/60 transition-colors hover:text-gold-light"
               >
                 <Phone className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
-                {settings.phone}
+                {siteSettings.phone}
               </a>
               <a
-                href={`mailto:${settings.email}`}
+                href={`mailto:${siteSettings.email}`}
                 className="flex items-center gap-2.5 text-[12px] text-cream/60 transition-colors hover:text-gold-light"
               >
                 <Mail className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
-                {settings.email}
+                {siteSettings.email}
               </a>
             </address>
             <Link
