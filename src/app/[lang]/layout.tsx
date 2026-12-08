@@ -122,9 +122,9 @@ export async function generateMetadata({
         "max-video-preview": -1,
       },
     },
-    verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-      ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
-      : undefined,
+    verification: {
+      google: "DvT9a81Xs9V1OzpNhCOKqFstismPilB1qUg7D8q_n3M",
+    },
     formatDetection: { telephone: true, email: true, address: false },
   };
 }
