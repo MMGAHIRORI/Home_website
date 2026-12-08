@@ -1,7 +1,18 @@
 import type { Localized, NavItem, SiteSettings } from "./types";
 
+const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+const vercelProductionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+const vercelUrl = process.env.VERCEL_URL?.trim();
+
 export const siteUrl = (
-  process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+  (configuredSiteUrl &&
+  !(process.env.VERCEL && configuredSiteUrl.includes("localhost"))
+    ? configuredSiteUrl
+    : vercelProductionUrl
+      ? `https://${vercelProductionUrl}`
+      : vercelUrl
+        ? `https://${vercelUrl}`
+        : "") || "http://localhost:3000"
 ).replace(/\/$/, "");
 
 export const languages = ["hi", "en"] as const;
