@@ -1,17 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { DonationHub } from "@/components/donate/DonationHub";
 import { JsonLd } from "@/components/JsonLd";
 import { SectionHeading } from "@/components/SectionHeading";
 import { VisitCta } from "@/components/VisitCta";
+import { DonationHub } from "@/components/donate/DonationHub";
 import { donatePage } from "@/content/pages";
 import { getDonations, getSiteSettings } from "@/lib/content-fetch";
 import { breadcrumbSchema, pageMetadata } from "@/lib/seo";
-import { ashram, localizedPath, mapsLink, siteUrl } from "@/lib/site";
-import { ui } from "@/lib/ui";
+import { ashram, localizedPath, siteUrl } from "@/lib/site";
 import { assertLang } from "@/lib/utils";
 
 export const revalidate = 60;
@@ -65,7 +64,7 @@ export default async function DonatePage({
     {
       label: {
         hi: "सेवा एवं दान",
-        en: "Donation",
+        en: "Seva & Donation",
       },
     },
   ];
@@ -80,8 +79,8 @@ export default async function DonatePage({
       <JsonLd data={donateSchema} />
       <JsonLd data={breadcrumbSchema(lang, breadcrumbSchemaItems)} />
 
-      {/* Centered Hero matching reference Donation layout */}
-      <section className="relative overflow-hidden border-b border-line/80 bg-cream-deep/85 pb-14 pt-8 sm:pb-20 sm:pt-12">
+      {/* Centered Hero */}
+      <section className="relative overflow-hidden border-b border-line/80 bg-cream-deep/85 pb-14 pt-8 print:hidden sm:pb-20 sm:pt-12">
         <div className="container-shell relative">
           <div className="flex justify-center">
             <Breadcrumbs lang={lang} items={breadcrumbs} />
@@ -89,14 +88,11 @@ export default async function DonatePage({
 
           <div className="mx-auto mt-8 max-w-3xl text-center">
             <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-maroon">
-              {lang === "hi" ? "सेवा एवं दान" : "DONATION"}
+              {donatePage.eyebrow[lang]}
             </p>
-            <h1 className="mt-4 font-heading text-display-md font-semibold tracking-tight text-ink sm:text-5xl">
+            <h1 className="mt-4 font-heading text-display-md font-semibold tracking-tight text-maroon sm:text-5xl">
               {lang === "hi" ? "अपनी सेवा अर्पित करें" : "Offer Your Seva"}
             </h1>
-            <p className="mt-2 font-heading text-xl text-maroon sm:text-2xl">
-              {lang === "hi" ? "Offer Your Seva" : "अपनी सेवा अर्पित करें"}
-            </p>
             <p className="mx-auto mt-5 max-w-2xl text-[15px] leading-8 text-muted sm:text-base">
               {lang === "hi"
                 ? "आपका प्रत्येक सहयोग भक्ति, पूजन, अन्नदान और जनकल्याण की सेवा में समर्पित होता है।"
@@ -113,7 +109,7 @@ export default async function DonatePage({
       </section>
 
       {/* Main Donation Hub: UPI QR + Bank Transfer + Make an Offering & Instant Receipt */}
-      <section className="py-12 sm:py-16">
+      <section className="py-12 print:py-0 sm:py-16">
         <div className="container-shell">
           <DonationHub
             lang={lang}
@@ -123,7 +119,7 @@ export default async function DonatePage({
       </section>
 
       {/* Donation purposes */}
-      <section id="donation-purposes" className="border-y border-line/80 bg-cream-deep/45 py-16 sm:py-20">
+      <section id="donation-purposes" className="border-y border-line/80 bg-cream-deep/45 py-16 print:hidden sm:py-20">
         <div className="container-shell">
           <SectionHeading
             eyebrow={donatePage.purposesTitle[lang]}
@@ -159,19 +155,23 @@ export default async function DonatePage({
                     {purpose.category[lang]}
                   </p>
                 )}
-                <p className="mt-1 font-heading text-xl font-semibold text-maroon">
+                <h3 className="mt-1 font-heading text-xl font-semibold text-maroon">
                   {purpose.title[lang]}
-                </p>
-                {purpose.description[lang].length > 0 && (
-                  <p className="mt-3 text-[13px] leading-6 text-muted">
-                    {purpose.description[lang][0]}
+                </h3>
+                {purpose.description[lang].map((paragraph, index) => (
+                  <p key={`${purpose.slug}-${index}`} className="mt-3 text-[13px] leading-6 text-muted">
+                    {paragraph}
                   </p>
-                )}
+                ))}
                 <Link
-                  href={localizedPath(
-                    lang,
-                    purpose.ctaHref.startsWith("/") ? purpose.ctaHref : "/contact",
-                  )}
+                  href={
+                    /^https?:\/\//i.test(purpose.ctaHref)
+                      ? purpose.ctaHref
+                      : localizedPath(
+                          lang,
+                          purpose.ctaHref.startsWith("/") ? purpose.ctaHref : "/contact",
+                        )
+                  }
                   className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-medium text-maroon underline decoration-gold/50 underline-offset-4 hover:text-saffron-deep"
                 >
                   {purpose.ctaLabel[lang]}
@@ -184,7 +184,7 @@ export default async function DonatePage({
       </section>
 
       {/* Process */}
-      <section id="donation-process" className="border-b border-line/80 bg-maroon-deep py-16 text-cream sm:py-20">
+      <section id="donation-process" className="border-b border-line/80 bg-maroon-deep py-16 text-cream print:hidden sm:py-20">
         <div className="container-shell">
           <SectionHeading
             eyebrow={lang === "hi" ? "प्रक्रिया" : "Process"}
@@ -209,93 +209,9 @@ export default async function DonatePage({
         </div>
       </section>
 
-      {/* Direct Ashram Contact Strip */}
-      <section id="donation-contact" className="border-b border-line/80 bg-cream py-14 sm:py-20">
-        <div className="container-shell">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionHeading
-              eyebrow={lang === "hi" ? "संपर्क विवरण" : "Contact details"}
-              title={
-                lang === "hi"
-                  ? "सीधे आश्रम से संपर्क करें"
-                  : "Direct Ashram Contact"
-              }
-            />
-            <div className="flex flex-wrap gap-3">
-              <a
-                href={mapsLink(siteSettings)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-10 items-center gap-2 rounded-full bg-maroon px-4 text-[12px] font-medium text-cream transition-colors hover:bg-maroon-deep"
-              >
-                <MapPin className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
-                {ui.common.directions[lang]}
-              </a>
-              <a
-                href={`tel:${siteSettings.phoneHref}`}
-                className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-cream-light px-4 text-[12px] font-medium text-maroon transition-colors hover:border-gold"
-              >
-                <Phone className="h-3.5 w-3.5 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
-                {ui.common.callNow[lang]}
-              </a>
-            </div>
-          </div>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            <a
-              href={`tel:${siteSettings.phoneHref}`}
-              className="group flex items-center gap-4 rounded-2xl border border-line bg-cream-light p-5 shadow-soft transition-colors hover:border-gold"
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-gold/10 text-saffron-deep">
-                <Phone className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[10px] uppercase tracking-[0.18em] text-muted">
-                  {lang === "hi" ? "फोन" : "Phone"}
-                </span>
-                <span className="mt-1 block text-[14px] font-medium text-maroon">
-                  {siteSettings.phone}
-                </span>
-              </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
-            </a>
-
-            <a
-              href={`mailto:${siteSettings.email}`}
-              className="group flex items-center gap-4 rounded-2xl border border-line bg-cream-light p-5 shadow-soft transition-colors hover:border-gold"
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-gold/10 text-saffron-deep">
-                <Mail className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[10px] uppercase tracking-[0.18em] text-muted">
-                  {lang === "hi" ? "ईमेल" : "Email"}
-                </span>
-                <span className="mt-1 block break-all text-[13.5px] font-medium text-maroon">
-                  {siteSettings.email}
-                </span>
-              </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
-            </a>
-
-            <div className="flex items-start gap-4 rounded-2xl border border-line bg-cream-light p-5 shadow-soft">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-gold/10 text-saffron-deep">
-                <MapPin className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[10px] uppercase tracking-[0.18em] text-muted">
-                  {lang === "hi" ? "स्थान" : "Location"}
-                </span>
-                <span className="mt-1 block text-[13px] font-medium leading-6 text-maroon">
-                  {siteSettings.address[lang]}
-                </span>
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <VisitCta lang={lang} />
+      <div className="print:hidden">
+        <VisitCta lang={lang} />
+      </div>
     </>
   );
 }

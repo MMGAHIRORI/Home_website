@@ -42,12 +42,12 @@ export function FloatingActions({
       : "Namaste, I would like information about Maharshi Mangal Giri Ashram.";
 
   return (
-    <div className="fixed bottom-5 right-4 z-40 flex flex-col items-end gap-2.5 sm:bottom-7 sm:right-6">
+    <div className="fixed bottom-5 right-4 z-40 flex flex-col items-end gap-2.5 print:hidden sm:bottom-7 sm:right-6">
       <a
         href={`${siteSettings.whatsappHref}?text=${encodeURIComponent(whatsappMessage)}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="group flex h-12 w-12 items-center justify-center rounded-full bg-[#1f8f56] text-white shadow-[0_14px_30px_-14px_rgba(31,143,86,0.9)] transition-transform duration-300 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
+        className="group flex h-12 w-12 items-center justify-center rounded-full bg-[#1f8f56] text-white shadow-[0_14px_30px_-14px_rgba(31,143,86,0.9)] transition-transform duration-300 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon-deep focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
         aria-label={ui.common.whatsapp[lang]}
         title={ui.common.whatsapp[lang]}
       >
@@ -59,9 +59,13 @@ export function FloatingActions({
       <button
         type="button"
         onClick={handleTop}
+        tabIndex={visible ? 0 : -1}
+        aria-hidden={!visible}
         className={cn(
           "flex h-10 w-10 items-center justify-center rounded-full border border-line bg-cream text-maroon shadow-card transition-all duration-300 hover:border-gold hover:bg-cream-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
-          visible ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0",
+          visible
+            ? "pointer-events-auto visible translate-y-0 opacity-100"
+            : "pointer-events-none invisible translate-y-2 opacity-0",
         )}
         aria-label={ui.common.backToTop[lang]}
         title={ui.common.backToTop[lang]}

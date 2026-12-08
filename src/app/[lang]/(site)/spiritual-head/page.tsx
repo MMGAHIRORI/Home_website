@@ -155,8 +155,8 @@ export default async function SpiritualHeadPage({
               )}
             </div>
             {!profile?.image && (
-              <div className="absolute -bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-gold/35 bg-cream px-4 py-2 text-[9px] uppercase tracking-[0.18em] text-gold-dark shadow-card">
-                <Sparkles className="h-3 w-3" strokeWidth={1.7} aria-hidden="true" />
+              <div className="absolute -bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-gold/35 bg-cream px-4 py-2 text-[10px] uppercase tracking-[0.16em] text-gold-dark shadow-card">
+                <Sparkles className="h-3 w-3 shrink-0" strokeWidth={1.7} aria-hidden="true" />
                 {ui.common.photoComingSoon[lang]}
               </div>
             )}

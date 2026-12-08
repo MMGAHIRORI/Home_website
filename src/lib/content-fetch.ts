@@ -508,7 +508,7 @@ export async function getTemples(lang: Lang): Promise<Temple[]> {
         const name =
           pair(row.name_hi, row.name_en) ??
           base?.name ?? { hi: "मंदिर", en: "Temple" };
-        const descriptionLines = localizedLines(
+        const description = joinedLines(
           row.description_hi,
           row.description_en,
         );
@@ -528,12 +528,7 @@ export async function getTemples(lang: Lang): Promise<Temple[]> {
           category:
             pair(row.category_hi, row.category_en) ??
             base?.category ?? { hi: "मंदिर", en: "Temple" },
-          description: descriptionLines
-            ? {
-                hi: descriptionLines.hi.join("\n\n"),
-                en: descriptionLines.en.join("\n\n"),
-              }
-            : base?.description ?? { hi: "", en: "" },
+          description: description ?? base?.description ?? { hi: "", en: "" },
           details:
             darshan || aarti || base?.details
               ? {
@@ -877,7 +872,7 @@ export async function getDonations(lang: Lang): Promise<SevaPurpose[]> {
       .order("created_at", { ascending: false });
 
     if (error) return fallback;
-    if (!data || data.length === 0) return [];
+    if (!data || data.length === 0) return fallback;
 
     const remote = data
       .map((item: Record<string, unknown>, index: number): SevaPurpose | null => {

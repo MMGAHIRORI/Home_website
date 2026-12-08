@@ -37,13 +37,13 @@ export function PortraitPlaceholder({
           aria-hidden="true"
         />
       </span>
-      <div className="relative mt-8 flex items-center gap-2 text-[8px] uppercase tracking-[0.24em] text-gold-dark">
+      <div className="relative mt-8 flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-gold-dark">
         <Sparkles className="h-3 w-3" strokeWidth={1.6} aria-hidden="true" />
         {lang === "hi" ? "शीघ्र" : "Coming soon"}
       </div>
-      <h2 className="relative mt-3 max-w-xs font-heading text-2xl font-semibold leading-snug text-maroon">
+      <p className="relative mt-3 max-w-xs font-heading text-2xl font-semibold leading-snug text-maroon">
         {title}
-      </h2>
+      </p>
       <p className="relative mt-4 max-w-xs text-[11px] leading-6 text-muted">
         {text}
       </p>

@@ -174,8 +174,8 @@ export const homePage = {
       en: "Participation in seva, a natural extension of devotion",
     } satisfies Text,
     description: {
-      hi: "भंडारा, अन्नदान और धार्मिक आयोजनों में सहयोग करने की इच्छा हो तो आश्रम से सीधे संपर्क करें।",
-      en: "If you wish to support bhandara, annadan or religious gatherings, please contact the Ashram directly.",
+      hi: "भंडारा, अन्नदान और धार्मिक आयोजनों में सहयोग हेतु आश्रम के आधिकारिक UPI या बैंक विवरण से सेवा अर्पित करें।",
+      en: "Offer seva support for bhandara, annadan and religious gatherings via the Ashram's official UPI or bank details.",
     } satisfies Text,
     bullets: {
       hi: [
@@ -511,7 +511,7 @@ export const contactPage = {
         en: "Is online donation available?",
       } satisfies Text,
       a: {
-        hi: "जी हाँ, सेवा एवं दान पृष्ठ पर आश्रम की आधिकारिक UPI ID (Q482320059@ybl), QR कोड और स्टेट बैंक ऑफ इंडिया (Hardoi) के बैंक खाता विवरण उपलब्ध हैं।",
+        hi: "जी हाँ, सेवा एवं दान पृष्ठ पर आश्रम की आधिकारिक UPI ID (Q482320059@ybl), QR कोड और स्टेट बैंक ऑफ इंडिया (हरदोई) के बैंक खाता विवरण उपलब्ध हैं।",
         en: "Yes. The Ashram's official UPI ID (Q482320059@ybl), QR code, and State Bank of India (Hardoi) bank transfer details are published on the Donation page.",
       } satisfies Text,
     },
@@ -549,13 +549,13 @@ export const donatePage = {
     en: "An opportunity to participate in seva",
   } satisfies Text,
   description: {
-    hi: "भंडारा, अन्नदान, उत्सव और आश्रम की सेवा-गतिविधियों में सहयोग करने की इच्छा हो तो आश्रम से सीधे संपर्क करें।",
-    en: "If you wish to support bhandara, annadan, festivals or the Ashram's seva activities, please contact the Ashram directly.",
+    hi: "भंडारा, अन्नदान, उत्सव और आश्रम की सेवा-गतिविधियों में आधिकारिक UPI या बैंक ट्रांसफर द्वारा सहयोग करें और तुरंत रसीद प्राप्त करें।",
+    en: "Support bhandara, annadan, festivals and the Ashram's seva activities via official UPI or bank transfer and receive an instant receipt.",
   } satisfies Text,
   intro: {
     title: {
-      hi: "दान से पहले आश्रम से पुष्टि करें",
-      en: "Please confirm with the Ashram before contributing",
+      hi: "आधिकारिक माध्यम से सेवा अर्पण",
+      en: "Offering seva through official channels",
     } satisfies Text,
     paragraphs: {
       hi: [
@@ -586,7 +586,7 @@ export const donatePage = {
     steps: {
       hi: [
         "दान पृष्ठ पर राशि व सेवा का उद्देश्य चुनें और UPI QR या बैंक ट्रांसफर से भुगतान करें।",
-        "अपना नाम, ईमेल और विवरण भरकर 'Proceed & Get Receipt' पर क्लिक करें।",
+        "अपना नाम, ईमेल और विवरण भरकर 'आगे बढ़ें व रसीद प्राप्त करें' पर क्लिक करें।",
         "तुरंत प्राप्त हुई रसीद को अपने रिकॉर्ड के लिए प्रिंट या सेव कर लें।",
       ],
       en: [
@@ -599,7 +599,7 @@ export const donatePage = {
   transparency: {
     title: { hi: "पारदर्शिता सूचना", en: "Transparency notice" } satisfies Text,
     text: {
-      hi: "आश्रम के लिए सभी सहयोग केवल आधिकारिक UPI ID (Q482320059@ybl) अथवा स्टेट बैंक ऑफ इंडिया (Hardoi) खाता संख्या 00000044399226357 (IFSC: SBIN0000649) पर ही स्वीकार किए जाते हैं।",
+      hi: "आश्रम के लिए सभी सहयोग केवल आधिकारिक UPI ID (Q482320059@ybl) अथवा स्टेट बैंक ऑफ इंडिया (हरदोई) खाता संख्या 00000044399226357 (IFSC: SBIN0000649) पर ही स्वीकार किए जाते हैं।",
       en: "All offerings for the Ashram are accepted only via the official UPI ID (Q482320059@ybl) or State Bank of India (Hardoi) account 00000044399226357 (IFSC: SBIN0000649).",
     } satisfies Text,
   },
@@ -610,36 +610,36 @@ export const privacyPage = {
   eyebrow: { hi: "गोपनीयता", en: "Privacy" } satisfies Text,
   title: { hi: "गोपनीयता नीति", en: "Privacy policy" } satisfies Text,
   description: {
-    hi: "यह नीति बताती है कि महर्षि मंगल गिरि आश्रम की वेबसाइट संपर्क फ़ॉर्म के माध्यम से दी गई जानकारी का उपयोग कैसे करती है।",
-    en: "This policy explains how the Maharshi Mangal Giri Ashram website uses information submitted through the contact form.",
+    hi: "यह नीति बताती है कि महर्षि मंगल गिरि आश्रम की वेबसाइट संपर्क एवं सेवा दान रसीद फ़ॉर्म के माध्यम से दी गई जानकारी का उपयोग कैसे करती है।",
+    en: "This policy explains how the Maharshi Mangal Giri Ashram website uses information submitted through the contact and seva offering forms.",
   } satisfies Text,
   sections: [
     {
       title: { hi: "हम कौन-सी जानकारी लेते हैं", en: "Information we collect" } satisfies Text,
       text: {
-        hi: "संपर्क फ़ॉर्म के माध्यम से आपका नाम, ईमेल पता, वैकल्पिक फोन नंबर, विषय और संदेश प्राप्त हो सकता है। इसके अतिरिक्त तकनीकी रूप से आवश्यक सर्वर लॉग अथवा विश्लेषण डेटा एकत्र हो सकता है, यदि Google Analytics कॉन्फ़िगर किया गया हो।",
-        en: "Through the contact form, we may receive your name, email address, optional phone number, subject and message. Technical server logs or analytics data may also be collected if Google Analytics is configured.",
+        hi: "संपर्क एवं सेवा-दान फ़ॉर्म के माध्यम से आपका नाम, ईमेल पता, वैकल्पिक फोन नंबर, विषय/सेवा उद्देश्य, राशि और संदेश प्राप्त हो सकता है। इसके अतिरिक्त तकनीकी रूप से आवश्यक सर्वर लॉग अथवा विश्लेषण डेटा एकत्र हो सकता है, यदि Google Analytics कॉन्फ़िगर किया गया हो।",
+        en: "Through the contact and seva offering forms, we may receive your name, email address, optional phone number, subject/purpose, offering amount and message. Technical server logs or analytics data may also be collected if Google Analytics is configured.",
       } satisfies Text,
     },
     {
       title: { hi: "जानकारी का उपयोग", en: "How information is used" } satisfies Text,
       text: {
-        hi: "दी गई जानकारी का उपयोग केवल आपके प्रश्न का उत्तर देने और आश्रम से जुड़ी आवश्यक जानकारी देने के लिए किया जाता है। हम आपकी जानकारी को विज्ञापन अथवा असंबंधित विपणन के लिए नहीं बेचते।",
-        en: "The information you provide is used only to respond to your enquiry and share necessary information connected with the Ashram. We do not sell your information for advertising or unrelated marketing.",
+        hi: "दी गई जानकारी का उपयोग केवल आपके प्रश्न का उत्तर देने, सेवा रसीद व धन्यवाद ईमेल भेजने और आश्रम से जुड़ी आवश्यक जानकारी देने के लिए किया जाता है। हम आपकी जानकारी को विज्ञापन अथवा असंबंधित विपणन के लिए नहीं बेचते।",
+        en: "The information you provide is used only to respond to your enquiry, send seva receipt & thank-you acknowledgements, and share necessary information connected with the Ashram. We do not sell your information for advertising or unrelated marketing.",
       } satisfies Text,
     },
     {
       title: { hi: "ईमेल एवं डेटा प्रोसेसिंग", en: "Email and data processing" } satisfies Text,
       text: {
-        hi: "संपर्क फ़ॉर्म की प्रोसेसिंग के लिए Resend जैसी ईमेल सेवा तथा Supabase जैसी सुरक्षित डेटा सेवा का उपयोग किया जा सकता है। आवश्यक सेवा प्रदाताओं के अतिरिक्त आपकी जानकारी साझा नहीं की जाती।",
-        en: "Contact form processing may use an email service such as Resend and a secure data service such as Supabase. Your information is not shared beyond the service providers necessary to operate the website.",
+        hi: "संपर्क और सेवा रसीद फ़ॉर्म की प्रोसेसिंग के लिए Resend जैसी ईमेल सेवा तथा Supabase जैसी सुरक्षित डेटा सेवा का उपयोग किया जा सकता है। आवश्यक सेवा प्रदाताओं के अतिरिक्त आपकी जानकारी साझा नहीं की जाती।",
+        en: "Contact and seva receipt processing may use an email service such as Resend and a secure data service such as Supabase. Your information is not shared beyond the service providers necessary to operate the website.",
       } satisfies Text,
     },
     {
-      title: { hi: "कुकीज़ एवं विश्लेषण", en: "Cookies and analytics" } satisfies Text,
+      title: { hi: "कुकीज़ एवं भुगतान सुरक्षा", en: "Cookies and payment safety" } satisfies Text,
       text: {
-        hi: "वेबसाइट आवश्यक रूप से कुकीज़ का उपयोग कर सकती है। यदि Google Analytics सक्षम किया जाता है, तो उसकी अपनी गोपनीयता शर्तें लागू होंगी। कोई भुगतान संबंधी जानकारी इस वेबसाइट पर एकत्र नहीं की जाती।",
-        en: "The website may use cookies that are necessary for it to function. If Google Analytics is enabled, its own privacy terms apply. No payment information is collected on this website.",
+        hi: "वेबसाइट आवश्यक रूप से कुकीज़ का उपयोग कर सकती है। यदि Google Analytics सक्षम किया जाता है, तो उसकी अपनी गोपनीयता शर्तें लागू होंगी। यह वेबसाइट सीधे किसी कार्ड, PIN, OTP अथवा नेटबैंकिंग लॉगिन विवरण को एकत्र या संग्रहीत नहीं करती — दान केवल आपके अपने UPI ऐप या बैंक ट्रांसफर के माध्यम से होता है।",
+        en: "The website may use cookies that are necessary for it to function. If Google Analytics is enabled, its own privacy terms apply. This website never collects or stores card numbers, PINs, OTPs or netbanking credentials — offerings are made directly through your own UPI app or bank transfer.",
       } satisfies Text,
     },
     {

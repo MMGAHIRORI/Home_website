@@ -87,5 +87,11 @@ for (const [name, size] of [
 
 await sharp(icon, { density: 600 }).resize(48, 48).png().toFile("app-icon.png");
 
+// Circular Ashram emblem PNG for email headers and social previews.
+await sharp(path.resolve("public/brand/logo-mark.svg"), { density: 600 })
+  .resize(192, 192)
+  .png()
+  .toFile(path.join(path.resolve("public/brand"), "logo-mark.png"));
+
 console.log("Prepared image assets.");
 

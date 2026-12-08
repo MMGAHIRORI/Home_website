@@ -9,7 +9,6 @@ import {
   HeartHandshake,
   MapPin,
   Quote,
-  Sparkles,
 } from "lucide-react";
 
 import { ButtonLink } from "@/components/ButtonLink";
@@ -18,7 +17,6 @@ import { GalleryGrid } from "@/components/GalleryGrid";
 import { JsonLd } from "@/components/JsonLd";
 import { NewsCard } from "@/components/NewsCard";
 import { Ornament } from "@/components/Ornament";
-import { PageHero } from "@/components/PageHero";
 import { SectionHeading } from "@/components/SectionHeading";
 import { ServiceCard } from "@/components/ServiceCard";
 import { VisitCta } from "@/components/VisitCta";
@@ -39,7 +37,6 @@ import {
 import { pageMetadata } from "@/lib/seo";
 import { ui } from "@/lib/ui";
 import { assertLang } from "@/lib/utils";
-import type { Lang } from "@/lib/types";
 
 export const revalidate = 60;
 
@@ -178,12 +175,16 @@ export default async function HomePage({
                 {homePageData.secondaryCta[lang]}
               </ButtonLink>
               <Link
-                href={localizedPath(
-                  lang,
-                  homePageData.tertiaryCtaHref.startsWith("/")
+                href={
+                  /^https?:\/\//i.test(homePageData.tertiaryCtaHref)
                     ? homePageData.tertiaryCtaHref
-                    : "/contact",
-                )}
+                    : localizedPath(
+                        lang,
+                        homePageData.tertiaryCtaHref.startsWith("/")
+                          ? homePageData.tertiaryCtaHref
+                          : "/contact",
+                      )
+                }
                 className="group inline-flex min-h-12 items-center gap-2 px-2 text-[13px] font-medium text-maroon transition-colors hover:text-saffron-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-4"
               >
                 {homePageData.tertiaryCta[lang]}

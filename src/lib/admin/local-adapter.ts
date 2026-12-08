@@ -67,7 +67,8 @@ export function createLocalAdapter(seed: AdminSeed): AdminAdapter {
       if (!key) throw new Error("Unknown local collection.");
       const rows = [...store[key]];
       const id =
-        typeof row.id === "string" && row.id.length > 0
+        (typeof row.id === "string" && row.id.length > 0) ||
+        typeof row.id === "number"
           ? row.id
           : `local-${collection.key}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const nextRow = { ...row, id };

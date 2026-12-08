@@ -9,6 +9,13 @@ export const dynamic = "force-dynamic";
 export async function POST() {
   const auth = await getAdminAuthState();
 
+  if (!auth.configured && process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      { ok: false, code: "not_configured" },
+      { status: 503 },
+    );
+  }
+
   if (auth.configured && (!auth.user || !auth.isAdmin)) {
     return NextResponse.json(
       { ok: false, code: "unauthorized" },
@@ -17,8 +24,6 @@ export async function POST() {
   }
 
   revalidatePath("/", "layout");
-  revalidatePath("/hi", "layout");
-  revalidatePath("/en", "layout");
   revalidatePath("/sitemap.xml");
 
   return NextResponse.json({ ok: true, revalidatedAt: Date.now() });

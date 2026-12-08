@@ -109,7 +109,7 @@ export default async function MahantJiPage({
         ]}
       />
 
-      <section className="relative py-16 sm:py-24">
+      <section className="relative overflow-hidden py-16 sm:py-24">
         <div className="container-shell grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
           <div className="relative order-2 lg:order-1">
             <div
@@ -182,9 +182,9 @@ export default async function MahantJiPage({
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-gold/35 bg-gold/10 text-saffron-deep">
                       <Icon className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                     </span>
-                    <h2 className="mt-4 font-heading text-lg font-semibold leading-snug text-maroon">
+                    <h3 className="mt-4 font-heading text-lg font-semibold leading-snug text-maroon">
                       {section.title[lang]}
-                    </h2>
+                    </h3>
                     <p className="mt-2 text-[12px] leading-6 text-muted">
                       {section.text[lang]}
                     </p>

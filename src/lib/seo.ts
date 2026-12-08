@@ -135,7 +135,7 @@ export function websiteSchema(lang: Lang) {
 
 export function breadcrumbSchema(
   lang: Lang,
-  items: { name: string; path: string }[],
+  items: { name: string; path?: string }[],
 ) {
   return {
     "@context": "https://schema.org",
@@ -144,7 +144,7 @@ export function breadcrumbSchema(
       "@type": "ListItem",
       position: index + 1,
       name: item.name,
-      item: localizedUrl(lang, item.path),
+      ...(item.path ? { item: localizedUrl(lang, item.path) } : {}),
     })),
   };
 }

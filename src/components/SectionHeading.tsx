@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { SectionOrnament } from "./Ornament";
 import { cn } from "@/lib/utils";

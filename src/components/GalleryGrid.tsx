@@ -32,6 +32,13 @@ export function GalleryGrid({
   const [activeCategory, setActiveCategory] = useState<GalleryCategory | "all">("all");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
+
+  const openLightbox = (index: number, trigger: HTMLElement) => {
+    triggerRef.current = trigger;
+    setActiveIndex(index);
+  };
 
   const counts = useMemo(() => {
     const result = new Map<GalleryCategory | "all", number>();
@@ -55,7 +62,14 @@ export function GalleryGrid({
   }, [activeCategory, items, limit]);
 
   useEffect(() => {
-    if (activeIndex === null) return;
+    if (activeIndex === null) {
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        triggerRef.current?.focus();
+      }
+      return;
+    }
+    wasOpenRef.current = true;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
@@ -156,7 +170,7 @@ export function GalleryGrid({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveIndex(index)}
+                onClick={(event) => openLightbox(index, event.currentTarget)}
                 className={cn(
                   "group relative overflow-hidden rounded-3xl border border-line bg-cream-deep text-left shadow-soft transition-all duration-500 hover:-translate-y-0.5 hover:border-gold/70 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
                   visibleItems.length === 1
@@ -213,7 +227,7 @@ export function GalleryGrid({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveIndex(index)}
+                onClick={(event) => openLightbox(index, event.currentTarget)}
                 className={cn(
                   "group flex flex-col overflow-hidden rounded-3xl border border-line bg-cream-light text-left shadow-soft transition-all duration-500 hover:-translate-y-1 hover:border-gold/75 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
                   wide && "sm:col-span-2 lg:col-span-3",
@@ -321,7 +335,7 @@ export function GalleryGrid({
                 width={activeItem.width}
                 height={activeItem.height}
                 sizes="(max-width: 768px) 95vw, 85vw"
-                className="max-h-[68vh] w-auto rounded-xl object-contain"
+                className="max-h-[68vh] w-auto max-w-full rounded-xl object-contain"
                 priority
               />
             </div>

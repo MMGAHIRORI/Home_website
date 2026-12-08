@@ -20,20 +20,29 @@ const staticPaths = [
   "/privacy",
 ];
 
-function entry(path: string, priority: number): MetadataRoute.Sitemap[number] {
+function entriesForPath(path: string, priority: number): MetadataRoute.Sitemap {
   const clean = path === "/" ? "" : path;
-  return {
-    url: `${siteUrl}/hi${clean}`,
-    changeFrequency: path === "/" ? "weekly" : "monthly",
-    priority,
-    alternates: {
-      languages: {
-        hi: `${siteUrl}/hi${clean}`,
-        en: `${siteUrl}/en${clean}`,
-        "x-default": `${siteUrl}/hi${clean}`,
-      },
-    },
+  const languages = {
+    hi: `${siteUrl}/hi${clean}`,
+    en: `${siteUrl}/en${clean}`,
+    "x-default": `${siteUrl}/hi${clean}`,
   };
+  const changeFrequency = path === "/" ? ("weekly" as const) : ("monthly" as const);
+
+  return [
+    {
+      url: `${siteUrl}/hi${clean}`,
+      changeFrequency,
+      priority,
+      alternates: { languages },
+    },
+    {
+      url: `${siteUrl}/en${clean}`,
+      changeFrequency,
+      priority,
+      alternates: { languages },
+    },
+  ];
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -44,29 +53,36 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getMahantProfiles(),
   ]);
 
-  const pages: MetadataRoute.Sitemap = staticPaths.map((path) =>
-    entry(path, path === "/" ? 1 : 0.8),
+  const pages = staticPaths.flatMap((path) =>
+    entriesForPath(path, path === "/" ? 1 : 0.8),
   );
 
-  const servicePages: MetadataRoute.Sitemap = services.map((service) =>
-    entry(`/services/${service.slug}`, 0.7),
+  const servicePages = services.flatMap((service) =>
+    entriesForPath(`/services/${service.slug}`, 0.7),
   );
 
-  const eventPages: MetadataRoute.Sitemap = events.map((event) =>
-    entry(`/events/${event.slug}`, 0.6),
+  const eventPages = events.flatMap((event) =>
+    entriesForPath(`/events/${event.slug}`, 0.6),
   );
 
-  const newsPages: MetadataRoute.Sitemap = news.map((item) =>
-    entry(`/news/${item.slug}`, 0.6),
+  const newsPages = news.flatMap((item) =>
+    entriesForPath(`/news/${item.slug}`, 0.6),
   );
 
-  const templePages: MetadataRoute.Sitemap = temples.map((temple) =>
-    entry(`/temples/${temple.slug}`, 0.7),
+  const templePages = temples.flatMap((temple) =>
+    entriesForPath(`/temples/${temple.slug}`, 0.7),
   );
 
-  const customMahantPages: MetadataRoute.Sitemap = mahantProfiles
+  const customMahantPages = mahantProfiles
     .filter((p) => p.slug !== "mahant-ji" && p.slug !== "spiritual-head")
-    .map((p) => entry(mahantProfilePath(p.slug), 0.7));
+    .flatMap((p) => entriesForPath(mahantProfilePath(p.slug), 0.7));
 
-  return [...pages, ...customMahantPages, ...servicePages, ...templePages, ...eventPages, ...newsPages];
+  return [
+    ...pages,
+    ...customMahantPages,
+    ...servicePages,
+    ...templePages,
+    ...eventPages,
+    ...newsPages,
+  ];
 }

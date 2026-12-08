@@ -12,10 +12,8 @@ import {
 
 import { ButtonLink } from "@/components/ButtonLink";
 import { JsonLd } from "@/components/JsonLd";
-import { Ornament } from "@/components/Ornament";
 import { PageHero } from "@/components/PageHero";
 import { SectionHeading } from "@/components/SectionHeading";
-import { services } from "@/content/services";
 import { aboutPage as aboutPageStatic } from "@/content/pages";
 import { getAboutPage } from "@/lib/content-fetch";
 import { ashram, localizedPath, siteUrl } from "@/lib/site";
@@ -77,10 +75,10 @@ export default async function AboutPage({
         eyebrow={aboutPageData.eyebrow[lang]}
         title={aboutPageData.title[lang]}
         description={aboutPageData.description[lang]}
-        breadcrumbs={[{ label: { hi: "आश्रम परिचय", en: "About the Ashram" }, href: "/about" }]}
+        breadcrumbs={[{ label: { hi: "आश्रम परिचय", en: "About the Ashram" } }]}
       />
 
-      <section className="py-16 sm:py-24">
+      <section className="overflow-hidden py-16 sm:py-24">
         <div className="container-shell grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
           <div>
             <SectionHeading

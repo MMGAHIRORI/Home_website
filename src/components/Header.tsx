@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -33,6 +33,7 @@ function LanguageSwitcher({
 }) {
   return (
     <div
+      role="group"
       className={cn(
         "inline-flex items-center rounded-full border border-cream/25 bg-cream/[0.06] p-0.5",
         compact && "border-maroon/15 bg-cream-deep/70",
@@ -83,6 +84,9 @@ export function Header({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 14);
@@ -90,6 +94,16 @@ export function Header({
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      closeButtonRef.current?.focus();
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      menuButtonRef.current?.focus();
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -118,7 +132,7 @@ export function Header({
 
   return (
     <>
-      <div className="relative z-[60] border-b border-gold/20 bg-maroon-deep text-cream">
+      <div className="relative z-[60] border-b border-gold/20 bg-maroon-deep text-cream print:hidden">
         <div className="container-shell flex min-h-9 items-center justify-between gap-4 py-1.5">
           <div className="flex min-w-0 items-center gap-4 text-[10px] sm:text-[11px]">
             <span className="hidden items-center gap-1.5 text-cream/75 sm:inline-flex">
@@ -150,7 +164,7 @@ export function Header({
 
       <header
         className={cn(
-          "sticky top-0 z-50 border-b border-line/70 bg-cream/95 backdrop-blur-md transition-shadow duration-300",
+          "sticky top-0 z-50 border-b border-line/70 bg-cream/95 backdrop-blur-md transition-shadow duration-300 print:hidden",
           scrolled && "shadow-[0_12px_35px_-28px_rgba(74,28,28,0.55)]",
         )}
       >
@@ -215,6 +229,7 @@ export function Header({
               {lang === "hi" ? "दर्शन हेतु संपर्क" : "Plan a visit"}
             </Link>
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() => setOpen(true)}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-maroon/20 text-maroon transition-colors hover:border-maroon/50 hover:bg-cream-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark xl:hidden"
@@ -231,7 +246,7 @@ export function Header({
       {open && (
         <div
           id="mobile-navigation"
-          className="fixed inset-0 z-[90] flex flex-col bg-cream xl:hidden"
+          className="fixed inset-0 z-[90] flex flex-col bg-cream print:hidden xl:hidden"
           role="dialog"
           aria-modal="true"
           aria-label={lang === "hi" ? "मोबाइल नेविगेशन" : "Mobile navigation"}
@@ -239,6 +254,7 @@ export function Header({
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <Logo lang={lang} compact />
             <button
+              ref={closeButtonRef}
               type="button"
               onClick={() => setOpen(false)}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-maroon/20 text-maroon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
@@ -254,14 +270,17 @@ export function Header({
               aria-label={lang === "hi" ? "मोबाइल मुख्य नेविगेशन" : "Mobile main navigation"}
             >
               <ul className="divide-y divide-line/70">
-                {items.map((item) => (
+                {items.map((item) => {
+                  const active = isActive(item.href, item.children);
+                  return (
                   <li key={item.href} className="py-1">
                     <Link
                       href={localizedPath(lang, item.href)}
                       onClick={() => setOpen(false)}
+                      aria-current={active ? "page" : undefined}
                       className={cn(
                         "flex items-center justify-between rounded-xl px-2 py-3 font-heading text-lg transition-colors",
-                        isActive(item.href, item.children)
+                        active
                           ? "text-saffron-deep"
                           : "text-maroon hover:bg-cream-deep",
                       )}
@@ -278,6 +297,7 @@ export function Header({
                             key={child.href}
                             href={localizedPath(lang, child.href)}
                             onClick={() => setOpen(false)}
+                            aria-current={pathname.startsWith(localizedPath(lang, child.href)) ? "page" : undefined}
                             className="block py-2 text-[13px] text-muted transition-colors hover:text-maroon"
                           >
                             {child.label[lang]}
@@ -286,8 +306,19 @@ export function Header({
                       </div>
                     )}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
+
+              <div className="mt-6">
+                <Link
+                  href={localizedPath(lang, "/contact")}
+                  onClick={() => setOpen(false)}
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-maroon px-5 text-[13px] font-medium text-cream transition-colors hover:bg-maroon-deep"
+                >
+                  {lang === "hi" ? "दर्शन हेतु संपर्क" : "Plan a visit"}
+                </Link>
+              </div>
 
               <div className="mt-8 rounded-3xl border border-line bg-cream-deep/60 p-5">
                 <p className="text-[10px] uppercase tracking-[0.22em] text-saffron-deep">

@@ -5,13 +5,12 @@
  * must be referenced literally. The newer publishable key is preferred; the
  * legacy anon key remains supported for existing deployments.
  */
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
 
-const key = (
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
-  ""
-).trim();
+const key =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+  "";
 
 export const supabaseUrl = url;
 export const supabasePublishableKey = key;

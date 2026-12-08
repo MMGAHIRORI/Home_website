@@ -74,8 +74,8 @@ export default async function PrivacyPage({
               </p>
               <p className="mt-3 text-[12px] leading-7 text-muted">
                 {lang === "hi"
-                  ? "यह नीति बताती है कि संपर्क फ़ॉर्म से मिली जानकारी का उपयोग केवल आपके प्रश्न का उत्तर देने के लिए किया जाता है।"
-                  : "This policy explains that information received through the contact form is used only to respond to your enquiry."}
+                  ? "यह नीति बताती है कि संपर्क एवं सेवा-दान फ़ॉर्म से मिली जानकारी का उपयोग केवल आपके प्रश्न के उत्तर और सेवा रसीद भेजने के लिए किया जाता है।"
+                  : "This policy explains that information received through the contact and seva offering forms is used only to respond to your enquiry and send seva receipts."}
               </p>
               <div className="mt-5 border-t border-line pt-4">
                 <p className="text-[10px] uppercase tracking-[0.16em] text-muted/60">
@@ -123,8 +123,8 @@ export default async function PrivacyPage({
             <div className="mt-12 rounded-2xl border border-gold/35 bg-gold/[0.06] p-5">
               <p className="text-[11px] leading-6 text-muted">
                 {lang === "hi"
-                  ? "यह वेबसाइट किसी भुगतान अथवा दान की जानकारी एकत्र नहीं करती और न ही किसी ऑनलाइन भुगतान लिंक की पेशकश करती है। दान संबंधी जानकारी के लिए आश्रम से सीधे संपर्क करें।"
-                  : "This website does not collect payment or donation information and does not offer any online payment link. Please contact the Ashram directly for donation-related information."}
+                  ? "यह वेबसाइट कार्ड नंबर, PIN, OTP अथवा नेटबैंकिंग लॉगिन जैसी संवेदनशील भुगतान जानकारी एकत्र नहीं करती। सेवा एवं दान पृष्ठ पर केवल आश्रम की आधिकारिक UPI ID व बैंक खाता विवरण प्रदर्शित हैं और रसीद हेतु नाम व ईमेल प्राप्त किया जाता है।"
+                  : "This website never collects sensitive payment credentials such as card numbers, PINs, OTPs or netbanking logins. The Donation page only displays the Ashram's official UPI ID and bank details, and records your name and email to generate your seva receipt."}
               </p>
             </div>
           </div>

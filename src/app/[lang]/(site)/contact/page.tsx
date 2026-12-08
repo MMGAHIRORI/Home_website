@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   ArrowUpRight,
   Clock,
@@ -260,12 +261,12 @@ export default async function ContactPage({
               />
               <p className="text-[11px] leading-6 text-muted">
                 {contactPage.privacyNote[lang]}{" "}
-                <a
+                <Link
                   href={localizedPath(lang, "/privacy")}
                   className="text-maroon underline decoration-gold/50 underline-offset-2 hover:text-saffron-deep"
                 >
                   {ui.footer.privacy[lang]}
-                </a>
+                </Link>
               </p>
             </div>
             <div className="mt-5 flex items-start gap-3 rounded-2xl border border-line bg-cream-light p-4">

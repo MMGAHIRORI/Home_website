@@ -53,7 +53,7 @@ export function Logo({
         >
           {lang === "hi"
             ? "अहिरोरी • हरदोई • उत्तर प्रदेश"
-            : "महर्षि मंगल गिरि आश्रम • अहिरोरी"}
+            : "Ahirori • Hardoi • Uttar Pradesh"}
         </span>
       </span>
     </Link>

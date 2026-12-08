@@ -8,8 +8,6 @@ import {
   Clock,
   Info,
   MapPin,
-  Mail,
-  Phone,
 } from "lucide-react";
 import { type ReactElement } from "react";
 
@@ -59,8 +57,10 @@ export default async function TemplesPage({
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
 
-  const templeList = await getTemples(lang);
-  const siteSettings = await getSiteSettings(lang);
+  const [templeList, siteSettings] = await Promise.all([
+    getTemples(lang),
+    getSiteSettings(lang),
+  ]);
   const mainTemple = templeList.find((temple) => temple.isMain) ?? templeList[0];
   const otherTemples = mainTemple
     ? templeList.filter((temple) => temple.slug !== mainTemple.slug)
@@ -362,8 +362,8 @@ export default async function TemplesPage({
           aria-hidden="true"
         />
         <div className="container-shell relative text-center">
-          <span className="text-[10px] font-medium uppercase tracking-[0.24em] text-saffron-deep">
-            {templesPage.spiritualHeading[lang]}
+          <span className="text-[11px] font-medium uppercase tracking-[0.24em] text-saffron-deep">
+            {lang === "hi" ? "आध्यात्मिक संदेश" : "Spiritual message"}
           </span>
           <h2 className="mx-auto mt-4 max-w-3xl font-heading text-2xl font-semibold tracking-tight text-maroon sm:text-4xl">
             {templesPage.spiritualHeading[lang]}
@@ -376,51 +376,7 @@ export default async function TemplesPage({
             <span className="h-px w-16 bg-gold/30" aria-hidden="true" />
             <span className="text-2xl text-gold-dark" aria-hidden="true">ॐ</span>
           </div>
-        </div>
-      </section>
-
-      {/* Contact & Location */}
-      <section id="contact-location" className="py-14 sm:py-20">
-        <div className="container-shell">
-          <div className="mb-9 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-7">
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-saffron-deep">
-                {templesPage.contactHeading[lang]}
-              </p>
-              <h2 className="mt-2 font-heading text-2xl font-semibold text-maroon sm:text-3xl">
-                {lang === "hi" ? "आश्रम से संपर्क करें" : "Contact the Ashram"}
-              </h2>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <ContactItem
-              lang={lang}
-              icon={<Phone className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />}
-              label={lang === "hi" ? "फोन" : "Phone"}
-              value={siteSettings.phone}
-              href={`tel:${siteSettings.phoneHref}`}
-              ariaLabel={ui.common.callNow[lang]}
-            />
-            <ContactItem
-              lang={lang}
-              icon={<Mail className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />}
-              label={lang === "hi" ? "ईमेल" : "Email"}
-              value={siteSettings.email}
-              href={`mailto:${siteSettings.email}`}
-              ariaLabel={ui.common.emailUs[lang]}
-            />
-            <ContactItem
-              lang={lang}
-              icon={<MapPin className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />}
-              label={lang === "hi" ? "स्थान" : "Location"}
-              value={siteSettings.address[lang]}
-              href={mapsLink(siteSettings)}
-              ariaLabel={ui.common.directions[lang]}
-            />
-          </div>
-
-          <div className="mt-11 flex items-center justify-center">
+          <div className="mt-9 flex items-center justify-center">
             <Link
               href={localizedPath(lang)}
               className="inline-flex items-center gap-2 rounded-full border border-maroon bg-maroon px-6 py-2.5 text-[12px] font-medium text-cream transition-colors hover:border-maroon-deep hover:bg-maroon-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
@@ -458,42 +414,5 @@ function InfoCard({
         {value}
       </p>
     </div>
-  );
-}
-
-function ContactItem({
-  icon,
-  label,
-  value,
-  href,
-  ariaLabel,
-}: {
-  lang: Lang;
-  icon: ReactElement;
-  label: string;
-  value: string;
-  href: string;
-  ariaLabel: string;
-}) {
-  return (
-    <a
-      href={href}
-      className="group rounded-3xl border border-line bg-cream-light p-5 text-left transition-all hover:-translate-y-0.5 hover:border-gold hover:shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-      aria-label={ariaLabel}
-    >
-      <div className="flex items-start gap-3.5">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-line bg-cream text-gold-dark transition-colors group-hover:border-gold/50 group-hover:bg-gold/10">
-          {icon}
-        </div>
-        <div className="min-w-0">
-          <p className="text-[9px] uppercase tracking-[0.2em] text-muted/70">
-            {label}
-          </p>
-          <p className="mt-1.5 break-words text-[13px] leading-6 text-maroon">
-            {value}
-          </p>
-        </div>
-      </div>
-    </a>
   );
 }

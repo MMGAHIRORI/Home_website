@@ -17,7 +17,6 @@ import {
 import { ui } from "@/lib/ui";
 import { Logo } from "./Logo";
 import { Ornament } from "./Ornament";
-import { cn } from "@/lib/utils";
 
 const iconMap = {
   youtube: Youtube,
@@ -38,7 +37,7 @@ export function Footer({
   const missingSocial = socialLinks.some((social) => !social.href);
 
   return (
-    <footer className="relative overflow-hidden bg-maroon-deep text-cream">
+    <footer className="relative overflow-hidden bg-maroon-deep text-cream print:hidden">
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.35] [background:radial-gradient(circle_at_10%_0%,rgba(214,166,79,0.22),transparent_35%),radial-gradient(circle_at_90%_100%,rgba(232,117,22,0.15),transparent_40%)]"
         aria-hidden="true"
@@ -53,7 +52,7 @@ export function Footer({
         <div className="grid gap-12 lg:grid-cols-[1.35fr_0.8fr_1fr_1fr] lg:gap-10">
           <div>
             <Logo lang={lang} light />
-            <p className="mt-6 max-w-sm text-[13px] leading-7 text-cream/65">
+            <p className="mt-6 max-w-sm text-[13px] leading-7 text-cream/80">
               {ui.footer.intro[lang]}
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -86,16 +85,16 @@ export function Footer({
               })}
             </div>
             {missingSocial && (
-              <p className="mt-3 max-w-xs text-[10px] leading-5 text-cream/40">
+              <p className="mt-3 max-w-xs text-[11px] leading-5 text-cream/65">
                 {ui.footer.socialSoon[lang]}
               </p>
             )}
           </div>
 
           <div>
-            <h2 className="text-[10px] font-medium uppercase tracking-[0.24em] text-gold-light">
+            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-gold-light">
               {ui.footer.quickLinks[lang]}
-            </h2>
+            </p>
             <ul className="mt-5 space-y-2.5">
               {[
                 { href: "/about", label: { hi: "आश्रम परिचय", en: "About the Ashram" } },
@@ -110,7 +109,7 @@ export function Footer({
                 <li key={item.href}>
                   <Link
                     href={localizedPath(lang, item.href)}
-                    className="text-[12px] text-cream/60 transition-colors hover:text-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                    className="text-[12.5px] text-cream/75 transition-colors hover:text-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                   >
                     {item.label[lang]}
                   </Link>
@@ -120,15 +119,15 @@ export function Footer({
           </div>
 
           <div>
-            <h2 className="text-[10px] font-medium uppercase tracking-[0.24em] text-gold-light">
+            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-gold-light">
               {ui.footer.services[lang]}
-            </h2>
+            </p>
             <ul className="mt-5 space-y-2.5">
-              {serviceNavigation.slice(0, 7).map((item) => (
+              {serviceNavigation.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={localizedPath(lang, item.href)}
-                    className="text-[12px] text-cream/60 transition-colors hover:text-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                    className="text-[12.5px] text-cream/75 transition-colors hover:text-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                   >
                     {item.label[lang]}
                   </Link>
@@ -138,24 +137,24 @@ export function Footer({
           </div>
 
           <div>
-            <h2 className="text-[10px] font-medium uppercase tracking-[0.24em] text-gold-light">
+            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-gold-light">
               {ui.footer.reachUs[lang]}
-            </h2>
+            </p>
             <address className="mt-5 space-y-3.5 not-italic">
-              <p className="flex items-start gap-2.5 text-[12px] leading-6 text-cream/60">
+              <p className="flex items-start gap-2.5 text-[12.5px] leading-6 text-cream/75">
                 <MapPin className="mt-1 h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
                 {siteSettings.address[lang]}
               </p>
               <a
                 href={`tel:${siteSettings.phoneHref}`}
-                className="flex items-center gap-2.5 text-[12px] text-cream/60 transition-colors hover:text-gold-light"
+                className="flex items-center gap-2.5 text-[12.5px] text-cream/75 transition-colors hover:text-gold-light"
               >
                 <Phone className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
                 {siteSettings.phone}
               </a>
               <a
                 href={`mailto:${siteSettings.email}`}
-                className="flex items-center gap-2.5 text-[12px] text-cream/60 transition-colors hover:text-gold-light"
+                className="flex items-center gap-2.5 text-[12.5px] text-cream/75 transition-colors hover:text-gold-light"
               >
                 <Mail className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
                 {siteSettings.email}
@@ -173,7 +172,7 @@ export function Footer({
 
         <Ornament light className="mt-14 opacity-60" />
 
-        <div className="mt-8 flex flex-col gap-4 border-t border-cream/10 pt-6 text-[10px] leading-5 text-cream/40 md:flex-row md:items-center md:justify-between">
+        <div className="mt-8 flex flex-col gap-4 border-t border-cream/10 pt-6 text-[11px] leading-5 text-cream/65 md:flex-row md:items-center md:justify-between">
           <p>
             © {year} {lang === "hi" ? "महर्षि मंगल गिरि आश्रम" : "Maharshi Mangal Giri Ashram"}.{" "}
             {ui.footer.copyright[lang]}
@@ -185,7 +184,7 @@ export function Footer({
             <Link href={localizedPath(lang, "/admin")} className="transition-colors hover:text-gold-light">
               {ui.footer.admin[lang]}
             </Link>
-            <span className="hidden max-w-md text-cream/30 lg:block">
+            <span className="hidden max-w-md text-cream/55 lg:block">
               {ui.footer.disclaimer[lang]}
             </span>
           </div>

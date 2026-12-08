@@ -3,6 +3,9 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { createClient } from "@supabase/supabase-js";
 
+import { getSiteSettings } from "@/lib/content-fetch";
+import { buildContactAdminEmail } from "@/lib/email-templates";
+import { createIpRateLimiter, getClientIp } from "@/lib/rate-limit";
 import { createResendClient, getResendConfig } from "@/lib/resend";
 
 export const runtime = "nodejs";
@@ -19,42 +22,7 @@ const contactSchema = z.object({
   lang: z.enum(["hi", "en"]).optional().default("hi"),
 });
 
-const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
-const RATE_LIMIT_MAX = 5;
-const attempts = new Map<string, { count: number; resetAt: number }>();
-
-function isRateLimited(key: string): boolean {
-  const now = Date.now();
-  const entry = attempts.get(key);
-
-  if (!entry || entry.resetAt <= now) {
-    attempts.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    if (attempts.size > 500) {
-      for (const [candidate, value] of attempts) {
-        if (value.resetAt <= now) attempts.delete(candidate);
-      }
-    }
-    return false;
-  }
-
-  entry.count += 1;
-  return entry.count > RATE_LIMIT_MAX;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]?.trim() || "unknown";
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
-}
+const isRateLimited = createIpRateLimiter(15 * 60 * 1000, 5);
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
@@ -147,37 +115,24 @@ export async function POST(request: NextRequest) {
       if (!resend) {
         throw new Error("Resend client unavailable");
       }
-      const safe = {
-        name: escapeHtml(data.name),
-        email: escapeHtml(data.email),
-        phone: escapeHtml(data.phone || "—"),
-        subject: escapeHtml(data.subject),
-        message: escapeHtml(data.message).replaceAll("\n", "<br />"),
-        lang: data.lang === "hi" ? "Hindi" : "English",
-      };
+      const siteSettings = await getSiteSettings(data.lang);
+      const emailPayload = buildContactAdminEmail({
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        subject: data.subject,
+        message: data.message,
+        lang: data.lang,
+        siteSettings,
+      });
 
       const { error } = await resend.emails.send({
-        from: fromEmail!,
-        to: [toEmail!],
+        from: fromEmail,
+        to: [toEmail],
         replyTo: data.email,
-        subject: `[Website enquiry] ${data.subject}`,
-        html: `
-          <div style="font-family:Georgia,'Times New Roman',serif;max-width:640px;margin:0 auto;padding:28px;background:#FFF8EA;color:#25201B;border:1px solid #E7D7B8;border-radius:16px;">
-            <p style="margin:0 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#A97A28;">Maharshi Mangal Giri Ashram</p>
-            <h1 style="margin:0 0 20px;font-size:22px;color:#702B2B;">New website enquiry</h1>
-            <table style="width:100%;border-collapse:collapse;font-size:14px;line-height:1.7;">
-              <tr><td style="padding:8px 0;color:#6E6257;width:120px;">Name</td><td style="padding:8px 0;">${safe.name}</td></tr>
-              <tr><td style="padding:8px 0;color:#6E6257;">Email</td><td style="padding:8px 0;">${safe.email}</td></tr>
-              <tr><td style="padding:8px 0;color:#6E6257;">Phone</td><td style="padding:8px 0;">${safe.phone}</td></tr>
-              <tr><td style="padding:8px 0;color:#6E6257;">Subject</td><td style="padding:8px 0;">${safe.subject}</td></tr>
-              <tr><td style="padding:8px 0;color:#6E6257;">Language</td><td style="padding:8px 0;">${safe.lang}</td></tr>
-            </table>
-            <div style="margin-top:18px;padding-top:18px;border-top:1px solid #E7D7B8;font-size:14px;line-height:1.8;">
-              ${safe.message}
-            </div>
-            <p style="margin:22px 0 0;font-size:11px;line-height:1.6;color:#6E6257;">Sent from the official Ashram website contact form. Reply directly to this email to respond to the visitor.</p>
-          </div>
-        `,
+        subject: emailPayload.subject,
+        html: emailPayload.html,
+        attachments: emailPayload.attachments,
       });
 
       if (error) {

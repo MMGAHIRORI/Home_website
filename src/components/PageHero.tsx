@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { Lang, BreadcrumbItem } from "@/lib/types";
-import { localizedPath } from "@/lib/site";
 import { breadcrumbSchema } from "@/lib/seo";
 import { JsonLd } from "./JsonLd";
 import { Breadcrumbs } from "./Breadcrumbs";
@@ -31,7 +30,7 @@ export function PageHero({
     },
     ...breadcrumbs.map((item) => ({
       name: item.label[lang],
-      path: item.href || "/",
+      ...(item.href ? { path: item.href } : {}),
     })),
   ];
 

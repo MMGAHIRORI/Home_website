@@ -122,6 +122,7 @@ export function ContactForm({
                 name="name"
                 required
                 autoComplete="name"
+                aria-invalid={status === "error" && !form.name.trim() ? true : undefined}
                 value={form.name}
                 onChange={(event) => update("name", event.target.value)}
                 placeholder={ui.contactForm.namePlaceholder[lang]}
@@ -137,6 +138,11 @@ export function ContactForm({
                 name="email"
                 required
                 autoComplete="email"
+                aria-invalid={
+                  status === "error" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
+                    ? true
+                    : undefined
+                }
                 value={form.email}
                 onChange={(event) => update("email", event.target.value)}
                 placeholder={ui.contactForm.emailPlaceholder[lang]}
@@ -168,6 +174,7 @@ export function ContactForm({
                 type="text"
                 name="subject"
                 required
+                aria-invalid={status === "error" && !form.subject.trim() ? true : undefined}
                 value={form.subject}
                 onChange={(event) => update("subject", event.target.value)}
                 placeholder={ui.contactForm.subjectPlaceholder[lang]}
@@ -184,6 +191,7 @@ export function ContactForm({
               name="message"
               required
               rows={5}
+              aria-invalid={status === "error" && !form.message.trim() ? true : undefined}
               value={form.message}
               onChange={(event) => update("message", event.target.value)}
               placeholder={ui.contactForm.messagePlaceholder[lang]}

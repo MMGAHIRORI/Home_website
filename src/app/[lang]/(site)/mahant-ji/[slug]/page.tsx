@@ -136,8 +136,8 @@ export default async function MahantProfileDetailPage({
               )}
             </div>
             {!profile.image && (
-              <div className="absolute -bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-gold/35 bg-cream px-4 py-2 text-[9px] uppercase tracking-[0.18em] text-gold-dark shadow-card">
-                <Sparkles className="h-3 w-3" strokeWidth={1.7} aria-hidden="true" />
+              <div className="absolute -bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-gold/35 bg-cream px-4 py-2 text-[10px] uppercase tracking-[0.16em] text-gold-dark shadow-card">
+                <Sparkles className="h-3 w-3 shrink-0" strokeWidth={1.7} aria-hidden="true" />
                 {ui.common.photoComingSoon[lang]}
               </div>
             )}
@@ -160,10 +160,15 @@ export default async function MahantProfileDetailPage({
 
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink
-                href={localizedPath(
-                  lang,
-                  profile.ctaHref?.startsWith("/") ? profile.ctaHref : "/contact",
-                )}
+                href={
+                  profile.ctaHref && /^https?:\/\//i.test(profile.ctaHref)
+                    ? profile.ctaHref
+                    : localizedPath(
+                        lang,
+                        profile.ctaHref?.startsWith("/") ? profile.ctaHref : "/contact",
+                      )
+                }
+                external={Boolean(profile.ctaHref && /^https?:\/\//i.test(profile.ctaHref))}
               >
                 {profile.ctaLabel?.[lang] ?? ui.common.contactAshram[lang]}
               </ButtonLink>

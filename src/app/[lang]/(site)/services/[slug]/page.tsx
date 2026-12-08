@@ -17,7 +17,7 @@ import { ServiceCard } from "@/components/ServiceCard";
 import { ServiceIcon } from "@/components/ServiceIcon";
 import { VisitCta } from "@/components/VisitCta";
 import { getService, services } from "@/content/services";
-import { localizedPath, siteUrl } from "@/lib/site";
+import { localizedPath } from "@/lib/site";
 import { pageMetadata, serviceSchema } from "@/lib/seo";
 import { assertLang } from "@/lib/utils";
 

@@ -14,7 +14,7 @@ export async function proxy(request: NextRequest) {
 
   if (first !== "hi" && first !== "en") {
     return NextResponse.redirect(
-      new URL(`/hi${pathname === "/" ? "" : pathname}${search}`, request.url),
+      new URL(`/hi${pathname}${search}`, request.url),
     );
   }
 

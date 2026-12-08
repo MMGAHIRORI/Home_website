@@ -93,7 +93,7 @@ export const galleryPage = {
     en: "Authentic available images connected with the Ashram. This collection will grow as the Ashram shares more photographs and videos.",
   },
   emptyCategory: {
-    hi: "इस श्रेणी की प्रामाणिक छायाचित्र शीघ्र जोड़ी जाएँगी।",
+    hi: "इस श्रेणी के प्रामाणिक छायाचित्र शीघ्र जोड़े जाएँगे।",
     en: "Authentic photographs for this category will be added soon.",
   },
   videoTitle: { hi: "वीडियो दर्शन", en: "Video darshan" },

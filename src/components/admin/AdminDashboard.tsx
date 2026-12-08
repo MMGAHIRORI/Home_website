@@ -224,11 +224,13 @@ export function AdminDashboard({
 
   const handleChanged = async (savedRow?: AdminRow) => {
     setRefreshKey((current) => current + 1);
+    let revalidated = true;
     if (!localPreview) {
       try {
-        await fetch("/api/admin/revalidate", { method: "POST" });
+        const response = await fetch("/api/admin/revalidate", { method: "POST" });
+        revalidated = response.ok;
       } catch {
-        // Public pages still revalidate automatically within 60 seconds.
+        revalidated = false;
       }
     }
     if (savedRow && "published" in savedRow && savedRow.published === false) {
@@ -237,8 +239,12 @@ export function AdminDashboard({
       );
     } else if (localPreview) {
       setNotice("Saved to local preview.");
-    } else {
+    } else if (revalidated) {
       setNotice("Saved and live website cache refreshed.");
+    } else {
+      setNotice(
+        "Saved to Supabase, but instant cache refresh failed. Live pages will update automatically within 60 seconds.",
+      );
     }
     window.setTimeout(() => setNotice(""), 5000);
   };
@@ -858,6 +864,14 @@ function RecordModal({
       throw cause;
     }
   };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   return (
     <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-maroon-deep/60 p-3 backdrop-blur-sm sm:p-6">

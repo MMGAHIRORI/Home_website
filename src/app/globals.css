@@ -5,7 +5,7 @@
 :root {
   --font-body: "Noto Sans Devanagari", "Inter", system-ui, sans-serif;
   --font-heading: "Noto Serif Devanagari", "Poppins", Georgia, serif;
-  --header-height: 112px;
+  --header-height: 76px;
 }
 
 html.lang-en {
@@ -69,6 +69,7 @@ p,
 li,
 input,
 textarea,
+select,
 button,
 label,
 a {
@@ -122,10 +123,7 @@ a {
     @apply absolute left-0 top-0 text-[9px] text-gold-dark;
   }
 
-  .temple-arch {
-    border-radius: 48% 48% 1.5rem 1.5rem / 38% 38% 1.5rem 1.5rem;
-  }
-
+  .temple-arch,
   .arch-outline {
     border-radius: 48% 48% 1.5rem 1.5rem / 38% 38% 1.5rem 1.5rem;
   }
@@ -229,5 +227,23 @@ details[open] .faq-icon {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #25201b !important;
+  }
+
+  body::before {
+    display: none !important;
+  }
+
+  #donation-receipt {
+    border-color: #d6a64f !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    break-inside: avoid;
   }
 }

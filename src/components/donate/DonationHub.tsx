@@ -36,7 +36,7 @@ interface PurposeOption {
 }
 
 const DEFAULT_PURPOSES: PurposeOption[] = [
-  { value: "General Seva", label: { hi: "सामान्य सेवा (General Seva)", en: "General Seva" } },
+  { value: "General Seva", label: { hi: "सामान्य सेवा", en: "General Seva" } },
   { value: "Annadan / Bhandara", label: { hi: "अन्नदान / भंडारा सेवा", en: "Annadan / Bhandara" } },
   { value: "Temple Upkeep", label: { hi: "मंदिर एवं आश्रम रखरखाव", en: "Temple Upkeep" } },
   { value: "Festival Celebration", label: { hi: "उत्सव एवं धार्मिक आयोजन", en: "Festival Celebration" } },
@@ -84,11 +84,24 @@ export function DonationHub({
 
   const purposeOptions = useMemo(() => {
     const merged = [...DEFAULT_PURPOSES];
-    const known = new Set(merged.map((item) => item.value.toLowerCase()));
+    const known = new Set(
+      merged.flatMap((item) => [
+        item.value.toLowerCase(),
+        item.label.hi.toLowerCase(),
+        item.label.en.toLowerCase(),
+      ]),
+    );
     for (const extra of extraPurposes) {
       const cleaned = extra.trim();
-      if (!cleaned || known.has(cleaned.toLowerCase())) continue;
-      known.add(cleaned.toLowerCase());
+      const lower = cleaned.toLowerCase();
+      if (
+        !cleaned ||
+        known.has(lower) ||
+        (lower.includes("भंडारा") && lower.includes("अन्नदान"))
+      ) {
+        continue;
+      }
+      known.add(lower);
       merged.push({
         value: cleaned,
         label: { hi: cleaned, en: cleaned },
@@ -190,7 +203,10 @@ export function DonationHub({
           amount: activeAmount,
           paymentMethod: methodLabel,
           receiptNumber,
-          message: `Offering recorded via website: ${formatInr(activeAmount)} via ${methodLabel} for ${selectedPurposeOption.value}.`,
+          message:
+            lang === "hi"
+              ? `वेबसाइट से अर्पित सेवा: ${selectedPurposeOption.label.hi} हेतु ${methodLabel} के माध्यम से ${formatInr(activeAmount)}।`
+              : `Offering recorded via website: ${formatInr(activeAmount)} via ${methodLabel} for ${selectedPurposeOption.value}.`,
           lang,
         }),
       });
@@ -262,32 +278,32 @@ export function DonationHub({
       key: "bank",
       label: lang === "hi" ? "बैंक" : "Bank",
       value: ASHRAM_BANK_DETAILS.bank,
-      copyTitle: "Copy Bank",
+      copyTitle: lang === "hi" ? "बैंक का नाम कॉपी करें" : "Copy Bank",
     },
     {
       key: "account",
       label: lang === "hi" ? "खाता संख्या" : "Account",
       value: ASHRAM_BANK_DETAILS.account,
-      copyTitle: "Copy Account",
+      copyTitle: lang === "hi" ? "खाता संख्या कॉपी करें" : "Copy Account",
     },
     {
       key: "ifsc",
       label: "IFSC",
       value: ASHRAM_BANK_DETAILS.ifsc,
-      copyTitle: "Copy IFSC",
+      copyTitle: lang === "hi" ? "IFSC कोड कॉपी करें" : "Copy IFSC",
     },
     {
       key: "branch",
       label: lang === "hi" ? "शाखा" : "Branch",
       value: ASHRAM_BANK_DETAILS.branch,
-      copyTitle: "Copy Branch",
+      copyTitle: lang === "hi" ? "शाखा कॉपी करें" : "Copy Branch",
     },
   ];
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-3">
+    <div className="grid items-start gap-8 lg:grid-cols-3 print:block">
       {/* Left column: UPI QR + Bank Transfer */}
-      <div className="space-y-6 lg:col-span-1">
+      <div className="space-y-6 lg:col-span-1 print:hidden">
         {/* Card 1: UPI */}
         <div className="rounded-3xl border border-line/90 bg-cream-light p-6 shadow-soft">
           <div className="flex items-center gap-3.5">
@@ -312,8 +328,8 @@ export function DonationHub({
             <button
               type="button"
               onClick={() => handleCopy("upi", ASHRAM_UPI_ID)}
-              aria-label="Copy UPI ID"
-              title="Copy UPI ID"
+              aria-label={lang === "hi" ? "UPI ID कॉपी करें" : "Copy UPI ID"}
+              title={lang === "hi" ? "UPI ID कॉपी करें" : "Copy UPI ID"}
               className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line/80 bg-cream-light text-maroon transition-colors hover:border-gold hover:bg-cream"
             >
               {copiedKey === "upi" ? (
@@ -326,22 +342,27 @@ export function DonationHub({
 
           <div className="mt-4 rounded-2xl border border-line bg-white p-5 text-center shadow-inner">
             <img
-              src={qrFallback && isDefaultQrState ? "/images/upi-qr-default.png" : qrUrl}
-              onError={(event) => {
-                if (!qrFallback) {
-                  setQrFallback(true);
-                  event.currentTarget.src = "/images/upi-qr-default.png";
-                }
+              src={qrFallback ? "/images/upi-qr-default.png" : qrUrl}
+              onError={() => {
+                if (!qrFallback) setQrFallback(true);
               }}
-              alt={`UPI QR for ${ASHRAM_UPI_ID}`}
+              alt={
+                lang === "hi"
+                  ? `${ASHRAM_UPI_ID} के लिए UPI QR कोड`
+                  : `UPI QR for ${ASHRAM_UPI_ID}`
+              }
               width={200}
               height={200}
               className="mx-auto h-44 w-44 object-contain"
             />
             <p className="mt-3 text-[12px] leading-5 text-muted">
-              {lang === "hi"
-                ? `किसी भी UPI ऐप से ${formatInr(activeAmount)} का भुगतान करने के लिए स्कैन करें`
-                : `Scan to pay ${formatInr(activeAmount)} via any UPI app`}
+              {qrFallback && !isDefaultQrState
+                ? lang === "hi"
+                  ? `आधिकारिक आश्रम QR कोड प्रदर्शित है — कृपया अपने UPI ऐप में ${formatInr(activeAmount)} दर्ज करें।`
+                  : `Official Ashram QR shown — please enter ${formatInr(activeAmount)} in your UPI app.`
+                : lang === "hi"
+                  ? `किसी भी UPI ऐप से ${formatInr(activeAmount)} का भुगतान करने के लिए स्कैन करें`
+                  : `Scan to pay ${formatInr(activeAmount)} via any UPI app`}
             </p>
             <a
               href={upiDeepLink}
@@ -393,9 +414,9 @@ export function DonationHub({
       </div>
 
       {/* Right column: Make an Offering + Instant Printable Receipt */}
-      <div className="lg:col-span-2">
-        <div className="relative overflow-hidden rounded-3xl border border-line/90 bg-gradient-to-br from-[#FFF9EE] via-[#FDF2DE] to-[#F9E8CE] p-6 shadow-card sm:p-8">
-          <div className="flex items-start gap-4">
+      <div className="lg:col-span-2 print:w-full">
+        <div className="relative overflow-hidden rounded-3xl border border-line/90 bg-gradient-to-br from-[#FFF9EE] via-[#FDF2DE] to-[#F9E8CE] p-6 shadow-card print:border-0 print:bg-none print:p-0 print:shadow-none sm:p-8">
+          <div className="flex items-start gap-4 print:hidden">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-saffron to-maroon text-white shadow-sm">
               <Landmark className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
             </span>
@@ -422,7 +443,10 @@ export function DonationHub({
           </div>
 
           {receipt ? (
-            <div className="mt-7 space-y-6 rounded-2xl border border-gold/50 bg-cream-light p-6 shadow-soft sm:p-7">
+            <div
+              id="donation-receipt"
+              className="mt-7 space-y-6 rounded-2xl border border-gold/50 bg-cream-light p-6 shadow-soft print:mt-0 sm:p-7"
+            >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-saffron-deep">
@@ -495,7 +519,7 @@ export function DonationHub({
                 </p>
               ) : null}
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-2 print:hidden">
                 <button
                   type="button"
                   onClick={() => window.print()}
@@ -529,6 +553,7 @@ export function DonationHub({
                         key={preset}
                         type="button"
                         onClick={() => handlePresetClick(preset)}
+                        aria-pressed={selected}
                         className={
                           selected
                             ? "min-h-10 rounded-full bg-maroon px-4 text-[13.5px] font-semibold text-cream shadow-sm transition-all"
@@ -558,7 +583,7 @@ export function DonationHub({
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block" htmlFor="dname">
                   <span className="mb-1.5 block text-[13px] font-semibold text-maroon">
-                    {lang === "hi" ? "पूरा नाम" : "Full Name"}
+                    {lang === "hi" ? "पूरा नाम" : "Full Name"} <span className="text-saffron-deep">*</span>
                   </span>
                   <input
                     id="dname"
@@ -566,6 +591,7 @@ export function DonationHub({
                     required
                     maxLength={120}
                     autoComplete="name"
+                    aria-invalid={status === "error" && name.trim().length < 2 ? true : undefined}
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                     placeholder={lang === "hi" ? "आपका नाम" : "Your name"}
@@ -575,7 +601,7 @@ export function DonationHub({
 
                 <label className="block" htmlFor="demail">
                   <span className="mb-1.5 block text-[13px] font-semibold text-maroon">
-                    {lang === "hi" ? "ईमेल" : "Email"}
+                    {lang === "hi" ? "ईमेल" : "Email"} <span className="text-saffron-deep">*</span>
                   </span>
                   <input
                     id="demail"
@@ -583,6 +609,11 @@ export function DonationHub({
                     required
                     maxLength={255}
                     autoComplete="email"
+                    aria-invalid={
+                      status === "error" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+                        ? true
+                        : undefined
+                    }
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     placeholder="you@example.com"
@@ -620,7 +651,7 @@ export function DonationHub({
                   >
                     <option value="upi">UPI</option>
                     <option value="bank">
-                      {lang === "hi" ? "बैंक ट्रांसफर (Bank Transfer)" : "Bank Transfer"}
+                      {lang === "hi" ? "बैंक ट्रांसफर" : "Bank Transfer"}
                     </option>
                   </select>
                 </label>

@@ -193,8 +193,8 @@ export default async function EventsPage({
             </h2>
             <p className="mt-4 max-w-xl text-[14px] leading-8 text-muted">
               {lang === "hi"
-                ? "किसी उत्सव, कथा, यज्ञ अथवा भंडारा सेवा में सहयोग करने की इच्छा हो तो आश्रम से संपर्क करें। आश्रम की ओर से कोई अपुष्ट तिथि, शुल्क अथवा भुगतान लिंक प्रकाशित नहीं किया गया है।"
-                : "If you wish to support a festival, katha, yagya or bhandara seva, please contact the Ashram. No unconfirmed date, fee or payment link has been published on behalf of the Ashram."}
+                ? "किसी उत्सव, कथा, यज्ञ अथवा भंडारा सेवा में सहयोग करने की इच्छा हो तो सेवा एवं दान पृष्ठ से सहयोग करें या आश्रम से संपर्क करें। किसी भी कार्यक्रम की अपुष्ट तिथि या शुल्क प्रकाशित नहीं किया गया है।"
+                : "If you wish to support a festival, katha, yagya or bhandara seva, you may contribute via our Donation & Seva page or contact the Ashram directly. No unconfirmed event date or mandatory fee is published."}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <ButtonLink href={localizedPath(lang, "/contact")}>
