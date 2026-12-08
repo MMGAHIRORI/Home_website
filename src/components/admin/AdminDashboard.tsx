@@ -119,11 +119,50 @@ function makeDefaultRow(collection: AdminCollection): AdminRow {
       category: "ashram",
       width: 1200,
       height: 800,
-      sort_order: 99,
+      sort_order: 0,
       published: false,
     };
   }
-  return {};
+  if (collection.key === "temples") {
+    return {
+      slug: "",
+      name_hi: "",
+      name_en: "",
+      category_hi: "",
+      category_en: "",
+      description_hi: [],
+      description_en: [],
+      darshan_hi: "",
+      darshan_en: "",
+      aarti_hi: "",
+      aarti_en: "",
+      image: "",
+      image_alt_hi: "",
+      image_alt_en: "",
+      is_main: false,
+      sort_order: 0,
+      published: false,
+    };
+  }
+  if (collection.key === "donations") {
+    return {
+      slug: "",
+      title_hi: "",
+      title_en: "",
+      category_hi: "",
+      category_en: "",
+      description_hi: [],
+      description_en: [],
+      cta_label_hi: "संपर्क करें",
+      cta_label_en: "Contact us",
+      cta_href_hi: "/contact",
+      cta_href_en: "/contact",
+      image: "",
+      sort_order: 0,
+      published: false,
+    };
+  }
+  return { published: false, sort_order: 0 };
 }
 
 function formatError(error: unknown): string {
@@ -177,10 +216,25 @@ export function AdminDashboard({
     };
   }, [adapter, contentCollections, refreshKey]);
 
-  const handleChanged = () => {
+  const handleChanged = async (savedRow?: AdminRow) => {
     setRefreshKey((current) => current + 1);
-    setNotice("Saved. The content list has been refreshed.");
-    window.setTimeout(() => setNotice(""), 4000);
+    if (!localPreview) {
+      try {
+        await fetch("/api/admin/revalidate", { method: "POST" });
+      } catch {
+        // Public pages still revalidate automatically within 60 seconds.
+      }
+    }
+    if (savedRow && "published" in savedRow && savedRow.published === false) {
+      setNotice(
+        "Saved as draft (hidden from public site). Enable 'Published' to show it live.",
+      );
+    } else if (localPreview) {
+      setNotice("Saved to local preview.");
+    } else {
+      setNotice("Saved and live website cache refreshed.");
+    }
+    window.setTimeout(() => setNotice(""), 5000);
   };
 
   const downloadDrafts = () => {
@@ -537,7 +591,7 @@ function CollectionManager({
   lang: Lang;
   collection: AdminCollection;
   adapter: AdminAdapter;
-  onChanged: () => void;
+  onChanged: (savedRow?: AdminRow) => void;
 }) {
   const [rows, setRows] = useState<AdminRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -572,10 +626,10 @@ function CollectionManager({
     );
   }, [collection.listFields, rows, search]);
 
-  const handleSaved = () => {
+  const handleSaved = (savedRow?: AdminRow) => {
     setEditing(null);
     void load();
-    onChanged();
+    onChanged(savedRow);
   };
 
   return (
@@ -787,7 +841,7 @@ function RecordModal({
   row: AdminRow;
   isNew: boolean;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (savedRow?: AdminRow) => void;
 }) {
   const [deleting, setDeleting] = useState(false);
 
@@ -839,8 +893,8 @@ function RecordModal({
             collection={collection}
             row={row}
             onSubmit={async (payload) => {
-              await adapter.save(collection, payload);
-              onSaved();
+              const saved = await adapter.save(collection, payload);
+              onSaved(saved);
             }}
             onCancel={onClose}
             onDelete={collection.supportsDelete ? handleDelete : undefined}
@@ -861,7 +915,7 @@ function SettingsManager({
   collection: AdminCollection;
   adapter: AdminAdapter;
   seed: AdminSeed;
-  onChanged: () => void;
+  onChanged: (savedRow?: AdminRow) => void;
 }) {
   const [row, setRow] = useState<AdminRow | null>(null);
   const [loading, setLoading] = useState(true);

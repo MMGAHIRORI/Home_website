@@ -8,7 +8,11 @@ import type {
   NewsItem,
   SiteSettings,
 } from "@/lib/types";
-import { createSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase-server";
+import {
+  createSupabaseServerClient,
+  createSupabaseServiceClient,
+  isSupabaseConfigured,
+} from "@/lib/supabase-server";
 import {
   aboutPage,
   donatePage,
@@ -73,6 +77,25 @@ function joinedLines(hi: unknown, en: unknown): Localized | null {
 }
 
 /**
+ * Returns true when a table already contains at least one row (even if all
+ * rows are unpublished drafts), so deleting/unpublishing the last item does
+ * not resurrect static fallback data.
+ */
+async function tableHasAnyRows(table: string): Promise<boolean> {
+  const service = createSupabaseServiceClient();
+  if (!service) return false;
+  try {
+    const { count, error } = await service
+      .from(table)
+      .select("id", { count: "exact", head: true });
+    if (error) return false;
+    return (count ?? 0) > 0;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Fetch site settings from Supabase, falling back to static content.
  */
 export async function getSiteSettings(lang: Lang): Promise<SiteSettings> {
@@ -128,10 +151,15 @@ export async function getSiteSettings(lang: Lang): Promise<SiteSettings> {
  */
 export async function getHomePage(lang: Lang) {
   void lang;
-  if (!isSupabaseConfigured) return homePage;
+  const defaults = {
+    ...homePage,
+    heroImage: "/images/baba-bhuthnath.webp",
+    seva: { ...homePage.seva, image: "/images/seva-detail.webp" },
+  };
+  if (!isSupabaseConfigured) return defaults;
 
   const supabase = createSupabaseServerClient();
-  if (!supabase) return homePage;
+  if (!supabase) return defaults;
 
   try {
     const { data, error } = await supabase
@@ -139,7 +167,7 @@ export async function getHomePage(lang: Lang) {
       .select("*")
       .eq("published", true);
 
-    if (error || !data || data.length === 0) return homePage;
+    if (error || !data || data.length === 0) return defaults;
 
     const rowsBySection: Record<string, Record<string, unknown>> = {};
     for (const row of data) {
@@ -148,6 +176,11 @@ export async function getHomePage(lang: Lang) {
     }
 
     const hero = rowsBySection.hero;
+    const servicesSection = rowsBySection.services;
+    const eventsSection = rowsBySection.events;
+    const gallerySection = rowsBySection.gallery;
+    const newsSection = rowsBySection.news;
+    const sevaSection = rowsBySection.seva;
     const contact = rowsBySection.contact;
 
     return {
@@ -161,9 +194,78 @@ export async function getHomePage(lang: Lang) {
       tertiaryCta:
         pair(contact?.cta_label_hi, contact?.cta_label_en) ??
         homePage.tertiaryCta,
+      heroImage: clean(hero?.image) || "/images/baba-bhuthnath.webp",
+      services: {
+        ...homePage.services,
+        title:
+          pair(servicesSection?.title_hi, servicesSection?.title_en) ??
+          homePage.services.title,
+        description:
+          pair(servicesSection?.subtitle_hi, servicesSection?.subtitle_en) ??
+          homePage.services.description,
+        link:
+          pair(servicesSection?.cta_label_hi, servicesSection?.cta_label_en) ??
+          homePage.services.link,
+      },
+      events: {
+        ...homePage.events,
+        title:
+          pair(eventsSection?.title_hi, eventsSection?.title_en) ??
+          homePage.events.title,
+        description:
+          pair(eventsSection?.subtitle_hi, eventsSection?.subtitle_en) ??
+          homePage.events.description,
+        link:
+          pair(eventsSection?.cta_label_hi, eventsSection?.cta_label_en) ??
+          homePage.events.link,
+      },
+      gallery: {
+        ...homePage.gallery,
+        title:
+          pair(gallerySection?.title_hi, gallerySection?.title_en) ??
+          homePage.gallery.title,
+        description:
+          pair(gallerySection?.subtitle_hi, gallerySection?.subtitle_en) ??
+          homePage.gallery.description,
+        link:
+          pair(gallerySection?.cta_label_hi, gallerySection?.cta_label_en) ??
+          homePage.gallery.link,
+      },
+      news: {
+        ...homePage.news,
+        title:
+          pair(newsSection?.title_hi, newsSection?.title_en) ??
+          homePage.news.title,
+        description:
+          pair(newsSection?.subtitle_hi, newsSection?.subtitle_en) ??
+          homePage.news.description,
+        link:
+          pair(newsSection?.cta_label_hi, newsSection?.cta_label_en) ??
+          homePage.news.link,
+      },
+      seva: {
+        ...homePage.seva,
+        title:
+          pair(sevaSection?.title_hi, sevaSection?.title_en) ??
+          homePage.seva.title,
+        description:
+          pair(sevaSection?.subtitle_hi, sevaSection?.subtitle_en) ??
+          homePage.seva.description,
+        bullets:
+          localizedLines(sevaSection?.body_hi, sevaSection?.body_en) ??
+          homePage.seva.bullets,
+        primaryCta:
+          pair(sevaSection?.cta_label_hi, sevaSection?.cta_label_en) ??
+          homePage.seva.primaryCta,
+        image: clean(sevaSection?.image) || "/images/seva-detail.webp",
+      },
     };
   } catch {
-    return homePage;
+    return {
+      ...homePage,
+      heroImage: "/images/baba-bhuthnath.webp",
+      seva: { ...homePage.seva, image: "/images/seva-detail.webp" },
+    };
   }
 }
 
@@ -182,9 +284,14 @@ export async function getEvents(lang: Lang): Promise<AshramEvent[]> {
       .from("events")
       .select("*")
       .eq("published", true)
-      .order("date_iso", { ascending: true, nullsFirst: false });
+      .order("sort_order", { ascending: true })
+      .order("date_iso", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: false });
 
-    if (error || !data || data.length === 0) return events;
+    if (error) return events;
+    if (!data || data.length === 0) {
+      return (await tableHasAnyRows("events")) ? [] : events;
+    }
 
     const staticBySlug = new Map(events.map((event) => [event.slug, event]));
 
@@ -222,6 +329,7 @@ export async function getEvents(lang: Lang): Promise<AshramEvent[]> {
             pair(event.location_hi, event.location_en) ??
             base?.location ?? { hi: "", en: "" },
           image: clean(event.image) || base?.image,
+          imageAlt: base?.imageAlt,
           status,
           featured:
             typeof event.featured === "boolean"
@@ -231,12 +339,7 @@ export async function getEvents(lang: Lang): Promise<AshramEvent[]> {
       })
       .filter((event): event is AshramEvent => event !== null);
 
-    if (remote.length === 0) return events;
-
-    const remoteBySlug = new Map(remote.map((event) => [event.slug, event]));
-    const merged = events.map((event) => remoteBySlug.get(event.slug) ?? event);
-    const known = new Set(events.map((event) => event.slug));
-    return [...merged, ...remote.filter((event) => !known.has(event.slug))];
+    return remote;
   } catch {
     return events;
   }
@@ -257,9 +360,14 @@ export async function getNews(lang: Lang): Promise<NewsItem[]> {
       .from("news")
       .select("*")
       .eq("published", true)
-      .order("published_at", { ascending: false, nullsFirst: false });
+      .order("sort_order", { ascending: true })
+      .order("published_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false });
 
-    if (error || !data || data.length === 0) return news;
+    if (error) return news;
+    if (!data || data.length === 0) {
+      return (await tableHasAnyRows("news")) ? [] : news;
+    }
 
     const staticBySlug = new Map(news.map((item) => [item.slug, item]));
 
@@ -288,6 +396,7 @@ export async function getNews(lang: Lang): Promise<NewsItem[]> {
               en: "Ashram notice",
             },
           image: clean(item.image) || base?.image,
+          imageAlt: base?.imageAlt,
           featured:
             typeof item.featured === "boolean"
               ? item.featured
@@ -296,12 +405,7 @@ export async function getNews(lang: Lang): Promise<NewsItem[]> {
       })
       .filter((item): item is NewsItem => item !== null);
 
-    if (remote.length === 0) return news;
-
-    const remoteBySlug = new Map(remote.map((item) => [item.slug, item]));
-    const merged = news.map((item) => remoteBySlug.get(item.slug) ?? item);
-    const known = new Set(news.map((item) => item.slug));
-    return [...remote.filter((item) => !known.has(item.slug)), ...merged];
+    return remote;
   } catch {
     return news;
   }
@@ -332,9 +436,13 @@ export async function getGalleryItems(lang: Lang): Promise<GalleryItem[]> {
       .from("gallery_items")
       .select("*")
       .eq("published", true)
-      .order("sort_order", { ascending: true });
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
 
-    if (error || !data || data.length === 0) return galleryItems;
+    if (error) return galleryItems;
+    if (!data || data.length === 0) {
+      return (await tableHasAnyRows("gallery_items")) ? [] : galleryItems;
+    }
 
     const remote = data
       .map((item: Record<string, unknown>): GalleryItem | null => {
@@ -358,14 +466,7 @@ export async function getGalleryItems(lang: Lang): Promise<GalleryItem[]> {
       })
       .filter((item): item is GalleryItem => item !== null);
 
-    if (remote.length === 0) return galleryItems;
-
-    const remoteBySrc = new Map(remote.map((item) => [item.src, item]));
-    const merged = galleryItems.map(
-      (item) => remoteBySrc.get(item.src) ?? item,
-    );
-    const known = new Set(galleryItems.map((item) => item.src));
-    return [...merged, ...remote.filter((item) => !known.has(item.src))];
+    return remote;
   } catch {
     return galleryItems;
   }
@@ -390,9 +491,13 @@ export async function getTemples(lang: Lang): Promise<Temple[]> {
       .from("temples")
       .select("*")
       .eq("published", true)
-      .order("sort_order", { ascending: true });
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
 
-    if (error || !data || data.length === 0) return temples;
+    if (error) return temples;
+    if (!data || data.length === 0) {
+      return (await tableHasAnyRows("temples")) ? [] : temples;
+    }
 
     const staticBySlug = new Map(temples.map((temple) => [temple.slug, temple]));
 
@@ -445,30 +550,12 @@ export async function getTemples(lang: Lang): Promise<Temple[]> {
               hi: name.hi,
               en: name.en,
             },
-          isMain: row.is_main === true || base?.isMain === true,
+          isMain: row.is_main === true,
         };
       })
       .filter((temple): temple is Temple => temple !== null);
 
-    if (remote.length === 0) return temples;
-
-    const remoteBySlug = new Map(remote.map((temple) => [temple.slug, temple]));
-    const merged = temples.map((temple) => {
-      const override = remoteBySlug.get(temple.slug);
-      if (!override) return temple;
-      return {
-        ...temple,
-        ...override,
-        // Description paragraphs are stored as text[]; preserve the edited
-        // paragraphs when the row has any, otherwise keep the static copy.
-        description:
-          (override.description.hi || override.description.en)
-            ? override.description
-            : temple.description,
-      };
-    });
-    const known = new Set(temples.map((temple) => temple.slug));
-    return [...merged, ...remote.filter((temple) => !known.has(temple.slug))];
+    return remote;
   } catch {
     return temples;
   }
@@ -645,9 +732,13 @@ export async function getDonations(lang: Lang): Promise<SevaPurpose[]> {
       .from("donations")
       .select("*")
       .eq("published", true)
-      .order("sort_order", { ascending: true });
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
 
-    if (error || !data || data.length === 0) return fallback;
+    if (error) return fallback;
+    if (!data || data.length === 0) {
+      return (await tableHasAnyRows("donations")) ? [] : fallback;
+    }
 
     const remote = data
       .map((item: Record<string, unknown>, index: number): SevaPurpose | null => {

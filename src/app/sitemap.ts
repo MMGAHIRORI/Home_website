@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
-import { events } from "@/content/events";
-import { news } from "@/content/news";
+import { getEvents, getNews, getTemples } from "@/lib/content-fetch";
 import { services } from "@/content/services";
-import { temples } from "@/content/temples";
 import { siteUrl } from "@/lib/site";
+
+export const revalidate = 60;
 
 const staticPaths = [
   "/",
@@ -36,7 +36,13 @@ function entry(path: string, priority: number): MetadataRoute.Sitemap[number] {
   };
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [events, news, temples] = await Promise.all([
+    getEvents("hi"),
+    getNews("hi"),
+    getTemples("hi"),
+  ]);
+
   const pages: MetadataRoute.Sitemap = staticPaths.map((path) =>
     entry(path, path === "/" ? 1 : 0.8),
   );

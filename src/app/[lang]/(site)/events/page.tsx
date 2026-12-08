@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   CalendarClock,
@@ -38,6 +39,7 @@ export async function generateMetadata({
         ? "उत्सव एवं कार्यक्रम — महर्षि मंगल गिरि आश्रम"
         : "Festivals & Events — Maharshi Mangal Giri Ashram",
     description: eventsPage.description[lang],
+    image: "/images/events-banner.webp",
   });
 }
 
@@ -85,8 +87,24 @@ export default async function EventsPage({
         ]}
       />
 
-      <section className="py-14 sm:py-20">
+      <section className="py-10 sm:py-14">
         <div className="container-shell">
+          <div className="mb-8 overflow-hidden rounded-3xl border border-gold/30 bg-cream-light p-2 shadow-soft sm:mb-10">
+            <Image
+              src="/images/events-banner.webp"
+              alt={
+                lang === "hi"
+                  ? "महर्षि मंगल गिरि आश्रम, अहिरोरी — उत्सव एवं कार्यक्रम बैनर"
+                  : "Maharshi Mangal Giri Ashram, Ahirori — Festivals & Events banner"
+              }
+              width={1024}
+              height={576}
+              priority
+              sizes="(max-width: 1280px) 95vw, 75rem"
+              className="h-auto w-full rounded-2xl"
+            />
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gold/35 bg-gold/[0.07] px-5 py-4">
             <p className="flex items-start gap-3 text-[11px] leading-6 text-muted">
               <CalendarClock

@@ -211,7 +211,7 @@ export default async function HomePage({
             <div className="temple-arch relative overflow-hidden border-[6px] border-cream-light bg-cream-deep shadow-soft ring-1 ring-gold/40">
               <div className="relative aspect-[4/5]">
                 <Image
-                  src="/images/baba-bhuthnath.webp"
+                  src={homePageData.heroImage}
                   alt={homePageData.portraitAlt[lang] ?? (lang === "hi" ? "श्री बाबा भूतनाथ दरबार का पवित्र मंदिर" : "Shri Baba Bhuthnath Darbar — Sacred Temple")}
                   fill
                   priority
@@ -421,7 +421,7 @@ export default async function HomePage({
       <section className="relative overflow-hidden bg-maroon-deep py-16 text-cream sm:py-24" id="seva">
         <div className="absolute inset-y-0 right-0 hidden w-[48%] lg:block" aria-hidden="true">
           <Image
-            src="/images/seva-detail.webp"
+            src={homePageData.seva.image}
             alt=""
             fill
             sizes="48vw"
