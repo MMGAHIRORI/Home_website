@@ -893,103 +893,98 @@ on conflict (slug) do update set
   sort_order = excluded.sort_order;
 
 -- ----------------------------------------------------------------------------
--- 8. Gallery items (idempotent upsert by src)
+-- 8. Gallery items (idempotent update + insert by src)
 -- ----------------------------------------------------------------------------
-do $$
-declare
-  item record;
-begin
-  for item in
-    select *
-    from (
-      values
-        (
-          '/images/portrait-shiv-giri.webp',
-          'ब्रह्मलीन श्री शिवगिरि जी महाराज का श्रद्धापूर्ण छायाचित्र',
-          'A reverent portrait of Bramhaleen Shiv Giri Ji Maharaj',
-          'ब्रह्मलीन श्री शिवगिरि जी महाराज — आश्रम परंपरा का श्रद्धापूर्ण स्मरण',
-          'Bramhaleen Shiv Giri Ji Maharaj — a reverent remembrance in the Ashram tradition',
-          'mahant',
-          1000,
-          1250,
-          1
-        ),
-        (
-          '/images/aarti-detail.webp',
-          'शिवलिंग, त्रिशूल, मुकुट और पुष्प अर्पण के साथ आरती दर्शन का दृश्य',
-          'Aarti darshan with a decorated Shivling, trishul, crown and floral offering',
-          'आरती दर्शन का पावन दृश्य — शिवलिंग, त्रिशूल एवं पुष्प अर्पण',
-          'A reverent aarti darshan scene — Shivling, trishul and floral offering',
-          'darshan',
-          700,
-          1120,
-          2
-        ),
-        (
-          '/images/festival-invitation.webp',
-          'महर्षि मंगल गिरि आश्रम का उत्सव निमंत्रण बैनर',
-          'Festival invitation banner of Maharshi Mangal Giri Ashram',
-          'आश्रम का उत्सव निमंत्रण — उपलब्ध पुरालेख',
-          'The Ashram''s festival invitation — an available archival piece',
-          'festivals',
-          1494,
-          273,
-          3
-        ),
-        (
-          '/images/seva-detail.webp',
-          'रुद्राक्ष माला और सेवा-भाव को दर्शाता आश्रम से जुड़ा छायाचित्र',
-          'An Ashram-related photograph showing a rudraksha mala and the spirit of seva',
-          'रुद्राक्ष, स्मरण और सेवा-भाव — आश्रम से जुड़ा छायाचित्र',
-          'Rudraksha, remembrance and seva — a photograph connected with the Ashram',
-          'ashram',
-          1400,
-          840,
-          4
-        )
-    ) as t(src, alt_hi, alt_en, caption_hi, caption_en, category, width, height, sort_order)
-  loop
-    update public.gallery_items
-    set
-      alt_hi = item.alt_hi,
-      alt_en = item.alt_en,
-      caption_hi = item.caption_hi,
-      caption_en = item.caption_en,
-      category = item.category,
-      width = item.width,
-      height = item.height,
-      sort_order = item.sort_order,
-      published = true
-    where src = item.src;
-
-    if not found then
-      insert into public.gallery_items (
-        src,
-        alt_hi,
-        alt_en,
-        caption_hi,
-        caption_en,
-        category,
-        width,
-        height,
-        sort_order,
-        published
-      )
-      values (
-        item.src,
-        item.alt_hi,
-        item.alt_en,
-        item.caption_hi,
-        item.caption_en,
-        item.category,
-        item.width,
-        item.height,
-        item.sort_order,
-        true
-      );
-    end if;
-  end loop;
-end $$;
+with seed_gallery(src, alt_hi, alt_en, caption_hi, caption_en, category, width, height, sort_order) as (
+  values
+    (
+      '/images/portrait-shiv-giri.webp',
+      'ब्रह्मलीन श्री शिवगिरि जी महाराज का श्रद्धापूर्ण छायाचित्र',
+      'A reverent portrait of Bramhaleen Shiv Giri Ji Maharaj',
+      'ब्रह्मलीन श्री शिवगिरि जी महाराज — आश्रम परंपरा का श्रद्धापूर्ण स्मरण',
+      'Bramhaleen Shiv Giri Ji Maharaj — a reverent remembrance in the Ashram tradition',
+      'mahant',
+      1000,
+      1250,
+      1
+    ),
+    (
+      '/images/aarti-detail.webp',
+      'शिवलिंग, त्रिशूल, मुकुट और पुष्प अर्पण के साथ आरती दर्शन का दृश्य',
+      'Aarti darshan with a decorated Shivling, trishul, crown and floral offering',
+      'आरती दर्शन का पावन दृश्य — शिवलिंग, त्रिशूल एवं पुष्प अर्पण',
+      'A reverent aarti darshan scene — Shivling, trishul and floral offering',
+      'darshan',
+      700,
+      1120,
+      2
+    ),
+    (
+      '/images/festival-invitation.webp',
+      'महर्षि मंगल गिरि आश्रम का उत्सव निमंत्रण बैनर',
+      'Festival invitation banner of Maharshi Mangal Giri Ashram',
+      'आश्रम का उत्सव निमंत्रण — उपलब्ध पुरालेख',
+      'The Ashram''s festival invitation — an available archival piece',
+      'festivals',
+      1494,
+      273,
+      3
+    ),
+    (
+      '/images/seva-detail.webp',
+      'रुद्राक्ष माला और सेवा-भाव को दर्शाता आश्रम से जुड़ा छायाचित्र',
+      'An Ashram-related photograph showing a rudraksha mala and the spirit of seva',
+      'रुद्राक्ष, स्मरण और सेवा-भाव — आश्रम से जुड़ा छायाचित्र',
+      'Rudraksha, remembrance and seva — a photograph connected with the Ashram',
+      'ashram',
+      1400,
+      840,
+      4
+    )
+),
+updated as (
+  update public.gallery_items g
+  set
+    alt_hi = s.alt_hi,
+    alt_en = s.alt_en,
+    caption_hi = s.caption_hi,
+    caption_en = s.caption_en,
+    category = s.category,
+    width = s.width,
+    height = s.height,
+    sort_order = s.sort_order,
+    published = true
+  from seed_gallery s
+  where g.src = s.src
+  returning g.src
+)
+insert into public.gallery_items (
+  src,
+  alt_hi,
+  alt_en,
+  caption_hi,
+  caption_en,
+  category,
+  width,
+  height,
+  sort_order,
+  published
+)
+select
+  s.src,
+  s.alt_hi,
+  s.alt_en,
+  s.caption_hi,
+  s.caption_en,
+  s.category,
+  s.width,
+  s.height,
+  s.sort_order,
+  true
+from seed_gallery s
+where not exists (
+  select 1 from public.gallery_items g where g.src = s.src
+);
 
 -- ----------------------------------------------------------------------------
 -- 9. Donations & Seva purposes (slug unique)
