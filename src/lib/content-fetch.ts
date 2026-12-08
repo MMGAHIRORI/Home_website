@@ -10,7 +10,6 @@ import type {
 } from "@/lib/types";
 import {
   createSupabaseServerClient,
-  createSupabaseServiceClient,
   isSupabaseConfigured,
 } from "@/lib/supabase-server";
 import {
@@ -74,25 +73,6 @@ function joinedLines(hi: unknown, en: unknown): Localized | null {
     hi: grouped.hi.join("\n\n"),
     en: grouped.en.join("\n\n"),
   };
-}
-
-/**
- * Returns true when a table already contains at least one row (even if all
- * rows are unpublished drafts), so deleting/unpublishing the last item does
- * not resurrect static fallback data.
- */
-async function tableHasAnyRows(table: string): Promise<boolean> {
-  const service = createSupabaseServiceClient();
-  if (!service) return false;
-  try {
-    const { count, error } = await service
-      .from(table)
-      .select("id", { count: "exact", head: true });
-    if (error) return false;
-    return (count ?? 0) > 0;
-  } catch {
-    return false;
-  }
 }
 
 /**
@@ -289,9 +269,7 @@ export async function getEvents(lang: Lang): Promise<AshramEvent[]> {
       .order("created_at", { ascending: false });
 
     if (error) return events;
-    if (!data || data.length === 0) {
-      return (await tableHasAnyRows("events")) ? [] : events;
-    }
+    if (!data || data.length === 0) return [];
 
     const staticBySlug = new Map(events.map((event) => [event.slug, event]));
 
@@ -365,9 +343,7 @@ export async function getNews(lang: Lang): Promise<NewsItem[]> {
       .order("created_at", { ascending: false });
 
     if (error) return news;
-    if (!data || data.length === 0) {
-      return (await tableHasAnyRows("news")) ? [] : news;
-    }
+    if (!data || data.length === 0) return [];
 
     const staticBySlug = new Map(news.map((item) => [item.slug, item]));
 
@@ -440,9 +416,7 @@ export async function getGalleryItems(lang: Lang): Promise<GalleryItem[]> {
       .order("created_at", { ascending: false });
 
     if (error) return galleryItems;
-    if (!data || data.length === 0) {
-      return (await tableHasAnyRows("gallery_items")) ? [] : galleryItems;
-    }
+    if (!data || data.length === 0) return [];
 
     const remote = data
       .map((item: Record<string, unknown>): GalleryItem | null => {
@@ -495,9 +469,7 @@ export async function getTemples(lang: Lang): Promise<Temple[]> {
       .order("created_at", { ascending: false });
 
     if (error) return temples;
-    if (!data || data.length === 0) {
-      return (await tableHasAnyRows("temples")) ? [] : temples;
-    }
+    if (!data || data.length === 0) return [];
 
     const staticBySlug = new Map(temples.map((temple) => [temple.slug, temple]));
 
@@ -736,9 +708,7 @@ export async function getDonations(lang: Lang): Promise<SevaPurpose[]> {
       .order("created_at", { ascending: false });
 
     if (error) return fallback;
-    if (!data || data.length === 0) {
-      return (await tableHasAnyRows("donations")) ? [] : fallback;
-    }
+    if (!data || data.length === 0) return [];
 
     const remote = data
       .map((item: Record<string, unknown>, index: number): SevaPurpose | null => {
