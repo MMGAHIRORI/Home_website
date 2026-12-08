@@ -1252,7 +1252,7 @@ function ImageUploadFieldControl({
           accept="image/jpeg,image/png,image/webp,image/avif"
           disabled={uploading}
           onChange={handleFileSelect}
-          className="block w-full text-sm text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-gold/20 file:text-gold-dark hover:file:bg-gold/40 disabled:file:opacity-50"
+          className="block w-full text-sm text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-gold/20 file:text-gold-dark hover:file:bg-gold/40"
         />
       </div>
       {uploading && (
