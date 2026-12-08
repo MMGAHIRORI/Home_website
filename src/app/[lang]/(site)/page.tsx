@@ -26,12 +26,14 @@ import {
   getEvents,
   getGalleryItems,
   getHomePage,
+  getMahantProfiles,
   getNews,
 } from "@/lib/content-fetch";
 import { services } from "@/content/services";
 import {
   ashram,
   localizedPath,
+  mahantProfilePath,
   siteUrl,
 } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
@@ -75,10 +77,19 @@ export default async function HomePage({
 }) {
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
-  const homePageData = await getHomePage(lang);
-  const featuredEventsRaw = await getEvents(lang);
-  const featuredNewsRaw = await getNews(lang);
-  const homeGalleryRaw = await getGalleryItems(lang);
+  const [
+    homePageData,
+    featuredEventsRaw,
+    featuredNewsRaw,
+    homeGalleryRaw,
+    mahantProfiles,
+  ] = await Promise.all([
+    getHomePage(lang),
+    getEvents(lang),
+    getNews(lang),
+    getGalleryItems(lang),
+    getMahantProfiles(),
+  ]);
 
   const featuredEvents = featuredEventsRaw
     .filter((event) => event.status === "upcoming")
@@ -147,7 +158,12 @@ export default async function HomePage({
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <ButtonLink
-                href={localizedPath(lang, "/services/darshan")}
+                href={
+                  /^https?:\/\//i.test(homePageData.primaryCtaHref)
+                    ? homePageData.primaryCtaHref
+                    : localizedPath(lang, homePageData.primaryCtaHref)
+                }
+                external={/^https?:\/\//i.test(homePageData.primaryCtaHref)}
                 size="lg"
                 className="min-w-[9.5rem]"
               >
@@ -162,7 +178,12 @@ export default async function HomePage({
                 {homePageData.secondaryCta[lang]}
               </ButtonLink>
               <Link
-                href={localizedPath(lang, "/contact")}
+                href={localizedPath(
+                  lang,
+                  homePageData.tertiaryCtaHref.startsWith("/")
+                    ? homePageData.tertiaryCtaHref
+                    : "/contact",
+                )}
                 className="group inline-flex min-h-12 items-center gap-2 px-2 text-[13px] font-medium text-maroon transition-colors hover:text-saffron-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-4"
               >
                 {homePageData.tertiaryCta[lang]}
@@ -260,81 +281,129 @@ export default async function HomePage({
             light
           />
 
-          <div className="mt-12 grid gap-5 lg:grid-cols-2">
-            <article className="group relative overflow-hidden rounded-3xl border border-cream/15 bg-cream/[0.04] p-3 sm:p-4">
-              <div className="grid gap-4 sm:grid-cols-[0.8fr_1.2fr] sm:items-center">
-                <div className="relative aspect-square overflow-hidden rounded-2xl border border-gold/20">
-                  <Image
-                    src="/images/portrait-shiv-giri-square.webp"
-                    alt={
-                      lang === "hi"
-                        ? "ब्रह्मलीन श्री शिवगिरि जी महाराज का छायाचित्र"
-                        : "A portrait of Bramhaleen Shiv Giri Ji Maharaj"
-                    }
-                    fill
-                    sizes="(max-width: 640px) 85vw, 18rem"
-                    className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-maroon-deep/50 to-transparent" />
-                </div>
-                <div className="px-2 pb-3 sm:px-0 sm:py-3 sm:pr-4">
-                  <p className="text-[9px] uppercase tracking-[0.24em] text-gold-light">
-                    {homePageData.leadership.predecessorLabel[lang]}
-                  </p>
-                  <h3 className="mt-2 font-heading text-[24px] font-semibold leading-snug text-cream">
-                    {ashram.predecessor[lang]}
-                  </h3>
-                  <p className="mt-3 text-[12px] leading-6 text-cream/60">
-                    {homePageData.leadership.predecessorNote[lang]}
-                  </p>
-                  <Link
-                    href={localizedPath(lang, "/mahant-ji")}
-                    className="mt-5 inline-flex items-center gap-2 text-[11px] text-gold-light underline decoration-gold/40 underline-offset-4 transition-colors hover:text-cream"
-                  >
-                    {homePageData.leadership.profileLink[lang]}
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            </article>
+          {mahantProfiles.length > 0 ? (
+            <div className="mt-12 grid gap-5 lg:grid-cols-2">
+              {mahantProfiles.map((profile) => {
+                const href = localizedPath(lang, mahantProfilePath(profile.slug));
+                const isCurrentHead = profile.slug === "spiritual-head";
+                if (isCurrentHead) {
+                  return (
+                    <article
+                      key={profile.slug}
+                      className="relative overflow-hidden rounded-3xl border border-gold/25 bg-cream p-6 text-maroon shadow-soft sm:p-8"
+                    >
+                      <div
+                        className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full border border-gold/20"
+                        aria-hidden="true"
+                      />
+                      <div
+                        className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full border border-gold/10"
+                        aria-hidden="true"
+                      />
+                      <div className="relative flex items-start justify-between gap-4">
+                        {profile.image ? (
+                          <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-gold/50 bg-cream-deep shadow-sm">
+                            <Image
+                              src={profile.image}
+                              alt={profile.portraitAlt?.[lang] ?? profile.title[lang]}
+                              fill
+                              sizes="64px"
+                              className="object-cover object-top"
+                            />
+                          </span>
+                        ) : (
+                          <span className="flex h-14 w-14 items-center justify-center rounded-full border border-gold/40 bg-gold/10 font-heading text-2xl text-saffron-deep">
+                            ॐ
+                          </span>
+                        )}
+                        <span className="rounded-full border border-gold/40 px-3 py-1 text-[9px] uppercase tracking-[0.16em] text-saffron-deep">
+                          {homePageData.leadership.currentLabel[lang]}
+                        </span>
+                      </div>
+                      <h3 className="relative mt-7 font-heading text-[28px] font-semibold leading-snug text-maroon sm:text-[32px]">
+                        {profile.title[lang]}
+                      </h3>
+                      <p className="relative mt-3 max-w-md text-[12px] leading-6 text-muted">
+                        {profile.subtitle[lang]}
+                      </p>
+                      <div className="relative mt-7 flex flex-wrap items-center gap-4 border-t border-line pt-5">
+                        <Link
+                          href={href}
+                          className="inline-flex items-center gap-2 text-[11px] font-medium text-maroon underline decoration-gold/50 underline-offset-4 transition-colors hover:text-saffron-deep"
+                        >
+                          {profile.ctaLabel?.[lang] ?? homePageData.leadership.profileLink[lang]}
+                          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
+                        </Link>
+                        {!profile.image && (
+                          <span className="text-[10px] text-muted/70">
+                            {ui.common.photoComingSoon[lang]}
+                          </span>
+                        )}
+                      </div>
+                    </article>
+                  );
+                }
 
-            <article className="relative overflow-hidden rounded-3xl border border-gold/25 bg-cream p-6 text-maroon shadow-soft sm:p-8">
-              <div
-                className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full border border-gold/20"
-                aria-hidden="true"
-              />
-              <div
-                className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full border border-gold/10"
-                aria-hidden="true"
-              />
-              <div className="relative flex items-start justify-between gap-4">
-                <span className="flex h-14 w-14 items-center justify-center rounded-full border border-gold/40 bg-gold/10 font-heading text-2xl text-saffron-deep">
-                  ॐ
-                </span>
-                <span className="rounded-full border border-gold/40 px-3 py-1 text-[9px] uppercase tracking-[0.16em] text-saffron-deep">
-                  {homePageData.leadership.currentLabel[lang]}
-                </span>
-              </div>
-              <h3 className="relative mt-7 font-heading text-[28px] font-semibold leading-snug text-maroon sm:text-[32px]">
-                {ashram.spiritualHead[lang]}
-              </h3>
-              <p className="relative mt-3 max-w-md text-[12px] leading-6 text-muted">
-                {homePageData.leadership.currentNote[lang]}
+                return (
+                  <article
+                    key={profile.slug}
+                    className="group relative overflow-hidden rounded-3xl border border-cream/15 bg-cream/[0.04] p-3 sm:p-4"
+                  >
+                    <div className="grid gap-4 sm:grid-cols-[0.8fr_1.2fr] sm:items-center">
+                      <div className="relative aspect-square overflow-hidden rounded-2xl border border-gold/20 bg-maroon">
+                        {profile.image ? (
+                          <Image
+                            src={profile.image}
+                            alt={profile.portraitAlt?.[lang] ?? profile.title[lang]}
+                            fill
+                            sizes="(max-width: 640px) 85vw, 18rem"
+                            className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center">
+                            <span className="flex h-16 w-16 items-center justify-center rounded-full border border-gold/40 bg-gold/10 font-heading text-2xl text-gold-light">
+                              ॐ
+                            </span>
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-maroon-deep/50 to-transparent" />
+                      </div>
+                      <div className="px-2 pb-3 sm:px-0 sm:py-3 sm:pr-4">
+                        <p className="text-[9px] uppercase tracking-[0.24em] text-gold-light">
+                          {profile.slug === "mahant-ji"
+                            ? homePageData.leadership.predecessorLabel[lang]
+                            : lang === "hi"
+                              ? "आश्रम परंपरा"
+                              : "Ashram tradition"}
+                        </p>
+                        <h3 className="mt-2 font-heading text-[24px] font-semibold leading-snug text-cream">
+                          {profile.title[lang]}
+                        </h3>
+                        <p className="mt-3 text-[12px] leading-6 text-cream/60">
+                          {profile.subtitle[lang]}
+                        </p>
+                        <Link
+                          href={href}
+                          className="mt-5 inline-flex items-center gap-2 text-[11px] text-gold-light underline decoration-gold/40 underline-offset-4 transition-colors hover:text-cream"
+                        >
+                          {profile.ctaLabel?.[lang] ?? homePageData.leadership.profileLink[lang]}
+                          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="mt-10 rounded-3xl border border-cream/15 bg-cream/[0.04] px-6 py-10 text-center">
+              <p className="text-sm text-cream/75">
+                {lang === "hi"
+                  ? "आध्यात्मिक नेतृत्व की जानकारी शीघ्र प्रकाशित की जाएगी।"
+                  : "Spiritual leadership profiles will be published soon."}
               </p>
-              <div className="relative mt-7 flex flex-wrap items-center gap-4 border-t border-line pt-5">
-                <Link
-                  href={localizedPath(lang, "/spiritual-head")}
-                  className="inline-flex items-center gap-2 text-[11px] font-medium text-maroon underline decoration-gold/50 underline-offset-4 transition-colors hover:text-saffron-deep"
-                >
-                  {homePageData.leadership.profileLink[lang]}
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
-                </Link>
-                <span className="text-[10px] text-muted/70">
-                  {ui.common.photoComingSoon[lang]}
-                </span>
-              </div>
-            </article>
-          </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -371,11 +440,21 @@ export default async function HomePage({
             action={localizedPath(lang, "/events")}
             actionLabel={homePageData.events.link[lang]}
           />
-          <div className="mt-12 grid gap-4 lg:grid-cols-3">
-            {featuredEvents.map((event, index) => (
-              <EventCard key={event.slug} lang={lang} event={event} featured={index === 0} />
-            ))}
-          </div>
+          {featuredEvents.length > 0 ? (
+            <div className="mt-12 grid gap-4 lg:grid-cols-3">
+              {featuredEvents.map((event, index) => (
+                <EventCard key={event.slug} lang={lang} event={event} featured={index === 0} />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-12 rounded-3xl border border-dashed border-gold/40 bg-cream px-6 py-10 text-center">
+              <p className="text-sm text-muted">
+                {lang === "hi"
+                  ? "आगामी कार्यक्रमों की पुष्ट सूचना शीघ्र प्रकाशित की जाएगी।"
+                  : "Confirmed information about upcoming programmes will be published soon."}
+              </p>
+            </div>
+          )}
           <p className="mt-7 flex items-center gap-2 text-[11px] text-muted/80">
             <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
             {ui.common.noFakeContent[lang]}
@@ -409,11 +488,21 @@ export default async function HomePage({
             action={localizedPath(lang, "/news")}
             actionLabel={homePageData.news.link[lang]}
           />
-          <div className="mt-12 grid gap-4 lg:grid-cols-3">
-            {featuredNews.map((item, index) => (
-              <NewsCard key={item.slug} lang={lang} item={item} featured={index === 0} />
-            ))}
-          </div>
+          {featuredNews.length > 0 ? (
+            <div className="mt-12 grid gap-4 lg:grid-cols-3">
+              {featuredNews.map((item, index) => (
+                <NewsCard key={item.slug} lang={lang} item={item} featured={index === 0} />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-12 rounded-3xl border border-dashed border-gold/40 bg-cream px-6 py-10 text-center">
+              <p className="text-sm text-muted">
+                {lang === "hi"
+                  ? "नवीनतम सूचनाएँ शीघ्र प्रकाशित की जाएँगी।"
+                  : "Latest announcements will be published soon."}
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
@@ -455,7 +544,15 @@ export default async function HomePage({
               ))}
             </ul>
             <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href={localizedPath(lang, "/donate")} variant="gold">
+              <ButtonLink
+                href={
+                  /^https?:\/\//i.test(homePageData.seva.primaryCtaHref)
+                    ? homePageData.seva.primaryCtaHref
+                    : localizedPath(lang, homePageData.seva.primaryCtaHref)
+                }
+                external={/^https?:\/\//i.test(homePageData.seva.primaryCtaHref)}
+                variant="gold"
+              >
                 {homePageData.seva.primaryCta[lang]}
               </ButtonLink>
               <ButtonLink href={localizedPath(lang, "/contact")} variant="light" showArrow={false}>
@@ -492,7 +589,11 @@ export default async function HomePage({
       </section>
 
       {/* ============ VISIT CTA ============ */}
-      <VisitCta lang={lang} />
+      <VisitCta
+        lang={lang}
+        title={homePageData.contact.title[lang]}
+        text={homePageData.contact.description[lang]}
+      />
     </>
   );
 }

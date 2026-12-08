@@ -107,8 +107,8 @@ export default async function AboutPage({
             <div className="relative overflow-hidden rounded-3xl border border-gold/30 bg-cream p-2 shadow-soft">
               <div className="relative aspect-[4/5] overflow-hidden rounded-2xl">
                 <Image
-                  src="/images/portrait-shiv-giri.webp"
-                  alt={aboutPageData.imageCaption[lang]}
+                  src={aboutPageData.intro.image}
+                  alt={aboutPageData.intro.imageAlt[lang]}
                   fill
                   sizes="(max-width: 1024px) 90vw, 36rem"
                   className="object-cover object-top"
@@ -190,8 +190,8 @@ export default async function AboutPage({
           <div className="relative overflow-hidden rounded-3xl border border-line bg-cream-light p-3 shadow-soft">
             <div className="relative overflow-hidden rounded-2xl bg-cream-deep">
               <Image
-                src="/images/festival-invitation.webp"
-                alt={lang === "hi" ? "आश्रम का उत्सव निमंत्रण — उपलब्ध पुरालेख" : "The Ashram's festival invitation — an available archival piece"}
+                src={aboutPageData.significance.image}
+                alt={aboutPageData.significance.imageAlt[lang]}
                 width={1494}
                 height={273}
                 sizes="(max-width: 1024px) 92vw, 46rem"
@@ -203,9 +203,7 @@ export default async function AboutPage({
                 {lang === "hi" ? "उपलब्ध पुरालेख" : "Available archive"}
               </p>
               <p className="mt-2 text-[11px] leading-6 text-muted">
-                {lang === "hi"
-                  ? "आश्रम द्वारा साझा किया गया उत्सव निमंत्रण। यह पुरालेख वेबसाइट पर उपलब्ध प्रामाणिक सामग्री के रूप में रखा गया है।"
-                  : "A festival invitation shared by the Ashram. It is retained here as authentic available material."}
+                {aboutPageData.significance.imageCaption[lang]}
               </p>
             </div>
           </div>
@@ -222,19 +220,22 @@ export default async function AboutPage({
             {aboutPageData.values.items.map((item, index) => {
               const Icon = [Eye, Leaf, HeartHandshake, ShieldCheck][index] ?? Sparkles;
               return (
-                <article key={item.title.en} className="rounded-3xl border border-line bg-cream-light p-6">
+                <article
+                  key={item.title.en}
+                  className="rounded-3xl border border-line/90 bg-cream-light p-6 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:border-gold/70 hover:shadow-card"
+                >
                   <div className="flex items-center justify-between">
                     <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-gold/35 bg-gold/10 text-saffron-deep">
                       <Icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                     </span>
-                    <span className="text-[10px] font-medium text-gold-dark">
-                      {index + 1}
+                    <span className="text-[11px] font-semibold tracking-wider text-gold-dark">
+                      0{index + 1}
                     </span>
                   </div>
                   <h3 className="mt-4 font-heading text-xl font-semibold text-maroon">
                     {item.title[lang]}
                   </h3>
-                  <p className="mt-2 text-[12px] leading-6 text-muted">
+                  <p className="mt-2 text-[13.5px] leading-7 text-muted">
                     {item.text[lang]}
                   </p>
                 </article>
@@ -250,13 +251,16 @@ export default async function AboutPage({
             eyebrow={lang === "hi" ? "गतिविधियाँ" : "Activities"}
             title={aboutPageData.activities.title[lang]}
           />
-          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {aboutPageData.activities.items[lang].map((item, index) => (
-              <article key={index} className="rounded-2xl border border-line bg-cream-light p-4 text-center">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full border border-gold/30 bg-gold/10 text-saffron-deep mx-auto mb-3">
+              <article
+                key={index}
+                className="rounded-2xl border border-line/90 bg-cream-light p-5 text-center shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:border-gold/70 hover:shadow-card"
+              >
+                <span className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-gold/35 bg-gold/10 text-saffron-deep">
                   <span className="text-sm" aria-hidden="true">ॐ</span>
                 </span>
-                <p className="text-[12px] font-medium text-maroon">{item}</p>
+                <p className="text-[13.5px] font-medium leading-6 text-maroon">{item}</p>
               </article>
             ))}
           </div>

@@ -120,6 +120,21 @@ export default async function TemplesPage({
         ]}
       />
 
+      {/* Empty Temples State */}
+      {templeList.length === 0 && (
+        <section className="py-16 sm:py-20">
+          <div className="container-shell">
+            <div className="rounded-3xl border border-dashed border-gold/40 bg-cream-deep/40 px-6 py-12 text-center">
+              <p className="text-sm text-muted">
+                {lang === "hi"
+                  ? "आश्रम परिसर के मंदिरों की जानकारी शीघ्र प्रकाशित की जाएगी।"
+                  : "Information about the Ashram's temples will be published here soon."}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Featured Main Temple */}
       {mainTemple && (
         <section id="main-temple" className="border-b border-line/80 py-14 sm:py-20">

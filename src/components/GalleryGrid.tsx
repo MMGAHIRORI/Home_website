@@ -14,6 +14,10 @@ import { galleryCategories, galleryPage } from "@/content/gallery";
 import { ui } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
+function isWideBanner(item: GalleryItem): boolean {
+  return item.width > 0 && item.height > 0 && item.width / item.height > 2.1;
+}
+
 export function GalleryGrid({
   lang,
   items,
@@ -87,29 +91,34 @@ export function GalleryGrid({
   return (
     <div>
       {!preview && (
-        <div className="mb-8 flex flex-wrap gap-2" role="group" aria-label={lang === "hi" ? "गैलरी श्रेणियाँ" : "Gallery categories"}>
+        <div
+          className="mb-9 flex flex-wrap items-center gap-2.5"
+          role="group"
+          aria-label={lang === "hi" ? "गैलरी श्रेणियाँ" : "Gallery categories"}
+        >
           {galleryCategories.map((category) => {
             const count = counts.get(category.key) ?? 0;
+            const selected = activeCategory === category.key;
             return (
               <button
                 key={category.key}
                 type="button"
                 onClick={() => setActiveCategory(category.key)}
-                aria-pressed={activeCategory === category.key}
+                aria-pressed={selected}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
-                  activeCategory === category.key
-                    ? "border-maroon bg-maroon text-cream"
-                    : "border-line bg-cream-light text-muted hover:border-gold hover:text-maroon",
+                  "inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-2 text-[12px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
+                  selected
+                    ? "border-maroon bg-maroon text-cream shadow-sm"
+                    : "border-line bg-cream-light text-muted hover:border-gold hover:bg-cream hover:text-maroon",
                 )}
               >
-                {category.label[lang]}
+                <span>{category.label[lang]}</span>
                 <span
                   className={cn(
-                    "rounded-full px-1.5 py-0.5 text-[9px]",
-                    activeCategory === category.key
-                      ? "bg-cream/15 text-cream/80"
-                      : "bg-cream-deep text-muted/70",
+                    "inline-flex min-w-[1.35rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+                    selected
+                      ? "bg-cream/20 text-cream"
+                      : "bg-cream-deep text-muted/80",
                   )}
                 >
                   {count}
@@ -121,91 +130,155 @@ export function GalleryGrid({
       )}
 
       {visibleItems.length === 0 ? (
-        <div className="flex min-h-52 flex-col items-center justify-center rounded-3xl border border-dashed border-gold/40 bg-cream-deep/40 px-6 py-12 text-center">
-          <Images className="h-7 w-7 text-gold-dark" strokeWidth={1.4} aria-hidden="true" />
+        <div className="flex min-h-56 flex-col items-center justify-center rounded-3xl border border-dashed border-gold/40 bg-cream-deep/40 px-6 py-14 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-gold/30 bg-cream-light text-gold-dark">
+            <Images className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
+          </span>
           <p className="mt-4 max-w-md text-sm leading-6 text-muted">
             {galleryPage.emptyCategory[lang]}
           </p>
         </div>
       ) : preview ? (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
-          {visibleItems.map((item, index) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveIndex(index)}
-              className={cn(
-                "group relative overflow-hidden rounded-2xl border border-line bg-cream-deep text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
-                index === 0
-                  ? "col-span-2 row-span-2 md:col-span-2 md:row-span-2"
-                  : "aspect-square",
-              )}
-              aria-label={`${lang === "hi" ? "छायाचित्र खोलें" : "Open image"}: ${item.caption[lang]}`}
-            >
-              <Image
-                src={item.src}
-                alt={item.alt[lang]}
-                fill
-                sizes={index === 0 ? "(max-width: 768px) 100vw, 50vw" : "(max-width: 768px) 50vw, 25vw"}
+        <div
+          className={cn(
+            "grid gap-4 sm:gap-5",
+            visibleItems.length === 1
+              ? "grid-cols-1"
+              : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-12",
+          )}
+        >
+          {visibleItems.map((item, index) => {
+            const isHeroTile = index === 0 && visibleItems.length > 1;
+            const categoryLabel =
+              galleryCategories.find((c) => c.key === item.category)?.label[lang];
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveIndex(index)}
                 className={cn(
-                  "object-cover transition-transform duration-700 group-hover:scale-[1.04]",
-                  index === 0 ? "object-top" : "object-center",
+                  "group relative overflow-hidden rounded-3xl border border-line bg-cream-deep text-left shadow-soft transition-all duration-500 hover:-translate-y-0.5 hover:border-gold/70 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
+                  visibleItems.length === 1
+                    ? "aspect-[16/9] max-h-[28rem] w-full"
+                    : isHeroTile
+                      ? "aspect-[4/3] sm:col-span-2 lg:col-span-7 lg:row-span-2 lg:aspect-auto lg:min-h-[29rem]"
+                      : "aspect-[4/3] lg:col-span-5 lg:aspect-[16/10]",
                 )}
-                priority={index === 0}
-              />
-              <span className="absolute inset-0 bg-gradient-to-t from-maroon-deep/75 via-transparent to-transparent opacity-70 transition-opacity duration-300 group-hover:opacity-95" />
-              <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 sm:p-4">
-                <span className="line-clamp-2 text-[10px] leading-4 text-cream/90 sm:text-[11px]">
-                  {item.caption[lang]}
+                aria-label={`${lang === "hi" ? "छायाचित्र खोलें" : "Open image"}: ${item.caption[lang]}`}
+              >
+                <Image
+                  src={item.src}
+                  alt={item.alt[lang]}
+                  fill
+                  sizes={
+                    isHeroTile
+                      ? "(max-width: 1024px) 100vw, 58vw"
+                      : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 38vw"
+                  }
+                  className={cn(
+                    "object-cover transition-transform duration-700 group-hover:scale-[1.04]",
+                    item.category === "mahant" ? "object-top" : "object-center",
+                  )}
+                  priority={index === 0}
+                />
+                <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-maroon-deep/90 via-maroon-deep/20 to-transparent opacity-85 transition-opacity duration-300 group-hover:opacity-95" />
+                <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-6">
+                  <span className="min-w-0">
+                    {categoryLabel && (
+                      <span className="mb-1.5 inline-block rounded-full border border-gold/35 bg-maroon-deep/60 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-gold-light backdrop-blur-sm">
+                        {categoryLabel}
+                      </span>
+                    )}
+                    <span className="block line-clamp-2 text-[13px] font-medium leading-5 text-cream sm:text-[14px]">
+                      {item.caption[lang]}
+                    </span>
+                  </span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cream/30 bg-maroon-deep/50 text-cream backdrop-blur-sm transition-all duration-300 group-hover:border-gold group-hover:bg-gold group-hover:text-maroon-deep">
+                    <Expand className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
+                  </span>
                 </span>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-cream/30 bg-maroon-deep/40 text-cream opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
-                  <Expand className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
-                </span>
-              </span>
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </div>
       ) : (
-        <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
-          {visibleItems.map((item, index) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveIndex(index)}
-              className="group relative mb-4 block w-full break-inside-avoid overflow-hidden rounded-2xl border border-line bg-cream-deep text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
-              aria-label={`${lang === "hi" ? "छायाचित्र खोलें" : "Open image"}: ${item.caption[lang]}`}
-            >
-              <Image
-                src={item.src}
-                alt={item.alt[lang]}
-                width={item.width}
-                height={item.height}
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                priority={index === 0}
-                className="h-auto w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-              />
-              <span className="absolute inset-0 bg-gradient-to-t from-maroon-deep/80 via-maroon-deep/5 to-transparent opacity-75 transition-opacity duration-300 group-hover:opacity-95" />
-              <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
-                <span>
-                  <span className="block text-[9px] uppercase tracking-[0.2em] text-gold-light">
-                    {galleryCategories.find((c) => c.key === item.category)?.label[lang]}
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {visibleItems.map((item, index) => {
+            const wide = isWideBanner(item);
+            const categoryLabel =
+              galleryCategories.find((c) => c.key === item.category)?.label[lang];
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveIndex(index)}
+                className={cn(
+                  "group flex flex-col overflow-hidden rounded-3xl border border-line bg-cream-light text-left shadow-soft transition-all duration-500 hover:-translate-y-1 hover:border-gold/75 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
+                  wide && "sm:col-span-2 lg:col-span-3",
+                )}
+                aria-label={`${lang === "hi" ? "छायाचित्र खोलें" : "Open image"}: ${item.caption[lang]}`}
+              >
+                <div
+                  className={cn(
+                    "relative w-full overflow-hidden bg-cream-deep",
+                    wide
+                      ? "aspect-[21/6] min-h-[9.5rem] sm:min-h-[12rem]"
+                      : "aspect-[4/3]",
+                  )}
+                >
+                  <Image
+                    src={item.src}
+                    alt={item.alt[lang]}
+                    fill
+                    sizes={
+                      wide
+                        ? "(max-width: 1280px) 95vw, 75rem"
+                        : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    }
+                    priority={index < 2}
+                    className={cn(
+                      "transition-transform duration-700 group-hover:scale-[1.03]",
+                      wide
+                        ? "object-contain p-2 sm:p-4"
+                        : item.category === "mahant"
+                          ? "object-cover object-top"
+                          : "object-cover object-center",
+                    )}
+                  />
+                  <span
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-maroon-deep/35 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    aria-hidden="true"
+                  />
+                  {categoryLabel && (
+                    <span className="absolute left-3.5 top-3.5 inline-flex items-center rounded-full border border-gold/50 bg-cream/95 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-maroon shadow-sm backdrop-blur-sm">
+                      {categoryLabel}
+                    </span>
+                  )}
+                  <span className="absolute bottom-3.5 right-3.5 flex h-9 w-9 items-center justify-center rounded-full border border-cream/40 bg-maroon-deep/65 text-cream opacity-0 shadow-sm backdrop-blur-sm transition-all duration-300 group-hover:opacity-100">
+                    <Expand className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                   </span>
-                  <span className="mt-1 line-clamp-2 text-[11px] leading-5 text-cream/90">
+                </div>
+
+                <div className="flex flex-1 flex-col justify-between border-t border-line/70 px-5 py-4 sm:px-6">
+                  <p className="line-clamp-2 text-[13px] font-medium leading-6 text-maroon transition-colors group-hover:text-saffron-deep">
                     {item.caption[lang]}
+                  </p>
+                  <span className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] text-muted/80">
+                    <Expand className="h-3 w-3 text-gold-dark" strokeWidth={1.8} aria-hidden="true" />
+                    {lang === "hi" ? "बड़ा चित्र देखें" : "View full photograph"}
                   </span>
-                </span>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-cream/30 bg-maroon-deep/40 text-cream opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
-                  <Expand className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
-                </span>
-              </span>
-            </button>
-          ))}
+                </div>
+              </button>
+            );
+          })}
         </div>
       )}
 
       {activeItem && activeIndex !== null && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-maroon-deep/95 p-4 backdrop-blur-sm sm:p-8"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-maroon-deep/95 p-4 backdrop-blur-md sm:p-8"
           role="dialog"
           aria-modal="true"
           aria-label={activeItem.caption[lang]}
@@ -215,63 +288,68 @@ export function GalleryGrid({
             ref={closeRef}
             type="button"
             onClick={() => setActiveIndex(null)}
-            className="absolute right-4 top-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-cream/25 bg-maroon-deep/60 text-cream transition-colors hover:border-gold hover:text-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:right-6 sm:top-6"
+            className="absolute right-4 top-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-cream/25 bg-maroon-deep/70 text-cream transition-colors hover:border-gold hover:bg-gold hover:text-maroon-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:right-6 sm:top-6"
             aria-label={ui.common.close[lang]}
           >
-            <X className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
+            <X className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           </button>
 
           {visibleItems.length > 1 && (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              setActiveIndex((activeIndex - 1 + visibleItems.length) % visibleItems.length);
-            }}
-            className="absolute left-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-cream/20 bg-maroon-deep/50 text-cream transition-colors hover:border-gold hover:text-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:left-6"
-            aria-label={ui.common.previous[lang]}
-          >
-            <ChevronLeft className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
-          </button>
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                setActiveIndex(
+                  (activeIndex - 1 + visibleItems.length) % visibleItems.length,
+                );
+              }}
+              className="absolute left-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-cream/25 bg-maroon-deep/70 text-cream transition-colors hover:border-gold hover:bg-gold hover:text-maroon-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:left-6"
+              aria-label={ui.common.previous[lang]}
+            >
+              <ChevronLeft className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+            </button>
           )}
 
           <div
-            className="flex max-h-[88vh] w-full max-w-6xl flex-col items-center"
+            className="flex max-h-[90vh] w-full max-w-5xl flex-col items-center"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="relative flex max-h-[76vh] w-full items-center justify-center overflow-hidden rounded-2xl">
+            <div className="relative flex max-h-[72vh] w-full items-center justify-center overflow-hidden rounded-2xl border border-gold/30 bg-black/25 p-2 shadow-2xl">
               <Image
                 src={activeItem.src}
                 alt={activeItem.alt[lang]}
                 width={activeItem.width}
                 height={activeItem.height}
-                sizes="(max-width: 768px) 100vw, 85vw"
-                className="max-h-[76vh] w-auto rounded-xl object-contain"
+                sizes="(max-width: 768px) 95vw, 85vw"
+                className="max-h-[68vh] w-auto rounded-xl object-contain"
                 priority
               />
             </div>
-            <div className="mt-5 flex max-w-3xl flex-col items-center text-center">
-              <p className="text-[11px] leading-6 text-cream/80">
+            <div className="mt-5 flex max-w-2xl flex-col items-center text-center">
+              <span className="rounded-full border border-gold/30 bg-cream/[0.08] px-3 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-gold-light">
+                {galleryCategories.find((c) => c.key === activeItem.category)?.label[lang]}
+              </span>
+              <p className="mt-2.5 text-[13px] leading-6 text-cream/90 sm:text-[14px]">
                 {activeItem.caption[lang]}
               </p>
-              <p className="mt-2 text-[9px] uppercase tracking-[0.2em] text-gold-light/70">
+              <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.22em] text-gold-light/70">
                 {activeIndex + 1} / {visibleItems.length}
               </p>
             </div>
           </div>
 
           {visibleItems.length > 1 && (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              setActiveIndex((activeIndex + 1) % visibleItems.length);
-            }}
-            className="absolute right-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-cream/20 bg-maroon-deep/50 text-cream transition-colors hover:border-gold hover:text-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:right-6"
-            aria-label={ui.common.next[lang]}
-          >
-            <ChevronRight className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
-          </button>
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                setActiveIndex((activeIndex + 1) % visibleItems.length);
+              }}
+              className="absolute right-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-cream/25 bg-maroon-deep/70 text-cream transition-colors hover:border-gold hover:bg-gold hover:text-maroon-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:right-6"
+              aria-label={ui.common.next[lang]}
+            >
+              <ChevronRight className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+            </button>
           )}
         </div>
       )}

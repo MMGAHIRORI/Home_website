@@ -16,6 +16,8 @@ import {
   aboutPage,
   donatePage,
   homePage,
+  mahantPage,
+  spiritualHeadPage,
 } from "@/content/pages";
 import { events } from "@/content/events";
 import { galleryItems } from "@/content/gallery";
@@ -34,6 +36,14 @@ import { settings } from "@/lib/site";
 
 function clean(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function safeImage(value: unknown): string | undefined {
+  const raw = clean(value);
+  if (!raw) return undefined;
+  if (/^https?:\/\//i.test(raw) || raw.startsWith("/")) return raw;
+  if (/^(images|brand)\//i.test(raw)) return `/${raw}`;
+  return undefined;
 }
 
 function lines(value: unknown): string[] {
@@ -131,10 +141,16 @@ export async function getSiteSettings(lang: Lang): Promise<SiteSettings> {
  */
 export async function getHomePage(lang: Lang) {
   void lang;
-  const defaults = {
+    const defaults = {
     ...homePage,
+    primaryCtaHref: "/services/darshan",
+    tertiaryCtaHref: "/contact",
     heroImage: "/images/baba-bhuthnath.webp",
-    seva: { ...homePage.seva, image: "/images/seva-detail.webp" },
+    seva: {
+      ...homePage.seva,
+      primaryCtaHref: "/donate",
+      image: "/images/seva-detail.webp",
+    },
   };
   if (!isSupabaseConfigured) return defaults;
 
@@ -170,11 +186,15 @@ export async function getHomePage(lang: Lang) {
       subtitle: pair(hero?.subtitle_hi, hero?.subtitle_en) ?? homePage.subtitle,
       primaryCta:
         pair(hero?.cta_label_hi, hero?.cta_label_en) ?? homePage.primaryCta,
+      primaryCtaHref:
+        clean(hero?.cta_href_hi) || clean(hero?.cta_href_en) || "/services/darshan",
       secondaryCta: homePage.secondaryCta,
       tertiaryCta:
         pair(contact?.cta_label_hi, contact?.cta_label_en) ??
         homePage.tertiaryCta,
-      heroImage: clean(hero?.image) || "/images/baba-bhuthnath.webp",
+      tertiaryCtaHref:
+        clean(contact?.cta_href_hi) || clean(contact?.cta_href_en) || "/contact",
+      heroImage: safeImage(hero?.image) ?? "/images/baba-bhuthnath.webp",
       services: {
         ...homePage.services,
         title:
@@ -237,15 +257,21 @@ export async function getHomePage(lang: Lang) {
         primaryCta:
           pair(sevaSection?.cta_label_hi, sevaSection?.cta_label_en) ??
           homePage.seva.primaryCta,
-        image: clean(sevaSection?.image) || "/images/seva-detail.webp",
+        primaryCtaHref:
+          clean(sevaSection?.cta_href_hi) || clean(sevaSection?.cta_href_en) || "/donate",
+        image: safeImage(sevaSection?.image) ?? "/images/seva-detail.webp",
+      },
+      contact: {
+        ...homePage.contact,
+        title:
+          pair(contact?.title_hi, contact?.title_en) ?? homePage.contact.title,
+        description:
+          pair(contact?.subtitle_hi, contact?.subtitle_en) ??
+          homePage.contact.description,
       },
     };
   } catch {
-    return {
-      ...homePage,
-      heroImage: "/images/baba-bhuthnath.webp",
-      seva: { ...homePage.seva, image: "/images/seva-detail.webp" },
-    };
+    return defaults;
   }
 }
 
@@ -306,7 +332,7 @@ export async function getEvents(lang: Lang): Promise<AshramEvent[]> {
           location:
             pair(event.location_hi, event.location_en) ??
             base?.location ?? { hi: "", en: "" },
-          image: clean(event.image) || base?.image,
+          image: safeImage(event.image) ?? base?.image,
           imageAlt: base?.imageAlt,
           status,
           featured:
@@ -371,7 +397,7 @@ export async function getNews(lang: Lang): Promise<NewsItem[]> {
               hi: "आश्रम सूचना",
               en: "Ashram notice",
             },
-          image: clean(item.image) || base?.image,
+          image: safeImage(item.image) ?? base?.image,
           imageAlt: base?.imageAlt,
           featured:
             typeof item.featured === "boolean"
@@ -420,7 +446,7 @@ export async function getGalleryItems(lang: Lang): Promise<GalleryItem[]> {
 
     const remote = data
       .map((item: Record<string, unknown>): GalleryItem | null => {
-        const src = clean(item.src);
+        const src = safeImage(item.src);
         if (!src) return null;
 
         const category = categories.includes(item.category as GalleryCategory)
@@ -488,7 +514,7 @@ export async function getTemples(lang: Lang): Promise<Temple[]> {
         );
         const darshan = pair(row.darshan_hi, row.darshan_en);
         const aarti = pair(row.aarti_hi, row.aarti_en);
-        const image = clean(row.image) || base?.image;
+        const image = safeImage(row.image) ?? base?.image;
         const imageAlt =
           pair(row.image_alt_hi, row.image_alt_en) ??
           (clean(row.image) && clean(row.image) !== base?.image
@@ -542,6 +568,105 @@ export interface MahantProfileOverride {
   portraitCaption?: Localized;
 }
 
+export interface MahantProfileRecord {
+  slug: string;
+  title: Localized;
+  subtitle: Localized;
+  intro: Localized<string[]>;
+  image?: string;
+  portraitAlt?: Localized;
+  portraitCaption?: Localized;
+  ctaLabel?: Localized;
+  ctaHref?: string;
+}
+
+const staticMahantProfiles: MahantProfileRecord[] = [
+  {
+    slug: "mahant-ji",
+    title: mahantPage.title,
+    subtitle: mahantPage.subtitle,
+    intro: mahantPage.intro,
+    image: "/images/portrait-shiv-giri.webp",
+    portraitAlt: mahantPage.portraitAlt,
+    portraitCaption: mahantPage.portraitCaption,
+  },
+  {
+    slug: "spiritual-head",
+    title: spiritualHeadPage.title,
+    subtitle: spiritualHeadPage.subtitle,
+    intro: spiritualHeadPage.intro,
+  },
+];
+
+/**
+ * Fetch all published Mahant profiles from Supabase, falling back to the
+ * static leadership profiles when Supabase is not configured or fails.
+ */
+export async function getMahantProfiles(): Promise<MahantProfileRecord[]> {
+  if (!isSupabaseConfigured) return staticMahantProfiles;
+
+  const supabase = createSupabaseServerClient();
+  if (!supabase) return staticMahantProfiles;
+
+  try {
+    const { data, error } = await supabase
+      .from("mahant_profiles")
+      .select("*")
+      .eq("published", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
+
+    if (error) return staticMahantProfiles;
+    if (!data || data.length === 0) return [];
+
+    const staticBySlug = new Map(
+      staticMahantProfiles.map((profile) => [profile.slug, profile]),
+    );
+
+    return data
+      .map((row: Record<string, unknown>): MahantProfileRecord | null => {
+        const slug = clean(row.slug);
+        const title = pair(row.title_hi, row.title_en);
+        if (!slug || !title) return null;
+
+        const base = staticBySlug.get(slug);
+        const subtitle =
+          pair(row.subtitle_hi, row.subtitle_en) ??
+          base?.subtitle ?? {
+            hi: "आश्रम की आध्यात्मिक परंपरा",
+            en: "Spiritual tradition of the Ashram",
+          };
+        const intro =
+          localizedLines(row.body_hi, row.body_en) ??
+          base?.intro ?? {
+            hi: [],
+            en: [],
+          };
+        const image = safeImage(row.image) ?? base?.image;
+        const alt = pair(row.image_alt_hi, row.image_alt_en) ?? base?.portraitAlt;
+        const caption =
+          pair(row.image_alt_hi, row.image_alt_en)
+            ? title
+            : base?.portraitCaption;
+
+        return {
+          slug,
+          title,
+          subtitle,
+          intro,
+          image,
+          portraitAlt: alt,
+          portraitCaption: caption,
+          ctaLabel: pair(row.cta_label_hi, row.cta_label_en) ?? undefined,
+          ctaHref: clean(row.cta_href_hi) || clean(row.cta_href_en) || undefined,
+        };
+      })
+      .filter((profile): profile is MahantProfileRecord => profile !== null);
+  } catch {
+    return staticMahantProfiles;
+  }
+}
+
 /**
  * Fetch an optional Mahant profile override from Supabase.
  */
@@ -567,7 +692,7 @@ export async function getMahantProfile(
     const title = pair(data.title_hi, data.title_en);
     const subtitle = pair(data.subtitle_hi, data.subtitle_en);
     const intro = localizedLines(data.body_hi, data.body_en);
-    const image = clean(data.image);
+    const image = safeImage(data.image);
     const alt = pair(data.image_alt_hi, data.image_alt_en);
 
     if (title) override.title = title;
@@ -590,10 +715,30 @@ export async function getMahantProfile(
  */
 export async function getAboutPage(lang: Lang) {
   void lang;
-  if (!isSupabaseConfigured) return aboutPage;
+  const defaults = {
+    ...aboutPage,
+    intro: {
+      ...aboutPage.intro,
+      image: "/images/portrait-shiv-giri.webp",
+      imageAlt: aboutPage.imageCaption,
+    },
+    significance: {
+      ...aboutPage.significance,
+      image: "/images/festival-invitation.webp",
+      imageAlt: {
+        hi: "आश्रम का उत्सव निमंत्रण — उपलब्ध पुरालेख",
+        en: "The Ashram's festival invitation — an available archival piece",
+      },
+      imageCaption: {
+        hi: "आश्रम द्वारा साझा किया गया उत्सव निमंत्रण। यह पुरालेख वेबसाइट पर उपलब्ध प्रामाणिक सामग्री के रूप में रखा गया है।",
+        en: "A festival invitation shared by the Ashram. It is retained here as authentic available material.",
+      },
+    },
+  };
+  if (!isSupabaseConfigured) return defaults;
 
   const supabase = createSupabaseServerClient();
-  if (!supabase) return aboutPage;
+  if (!supabase) return defaults;
 
   try {
     const { data, error } = await supabase
@@ -601,7 +746,7 @@ export async function getAboutPage(lang: Lang) {
       .select("*")
       .eq("published", true);
 
-    if (error || !data || data.length === 0) return aboutPage;
+    if (error || !data || data.length === 0) return defaults;
 
     const rowsBySection: Record<string, Record<string, unknown>> = {};
     for (const row of data) {
@@ -619,9 +764,14 @@ export async function getAboutPage(lang: Lang) {
     );
 
     return {
-      ...aboutPage,
+      ...defaults,
+      imageCaption:
+        pair(
+          rowsBySection.intro?.image_caption_hi,
+          rowsBySection.intro?.image_caption_en,
+        ) ?? aboutPage.imageCaption,
       intro: {
-        ...aboutPage.intro,
+        ...defaults.intro,
         eyebrow:
           pair(
             rowsBySection.intro?.subtitle_hi,
@@ -631,6 +781,12 @@ export async function getAboutPage(lang: Lang) {
           pair(rowsBySection.intro?.title_hi, rowsBySection.intro?.title_en) ??
           aboutPage.intro.title,
         paragraphs: introRows ?? aboutPage.intro.paragraphs,
+        image: safeImage(rowsBySection.intro?.image) ?? defaults.intro.image,
+        imageAlt:
+          pair(
+            rowsBySection.intro?.image_alt_hi,
+            rowsBySection.intro?.image_alt_en,
+          ) ?? defaults.intro.imageAlt,
       },
       mission: {
         title:
@@ -649,7 +805,7 @@ export async function getAboutPage(lang: Lang) {
           aboutPage.vision.text,
       },
       significance: {
-        ...aboutPage.significance,
+        ...defaults.significance,
         eyebrow:
           pair(
             rowsBySection.significance?.subtitle_hi,
@@ -661,10 +817,23 @@ export async function getAboutPage(lang: Lang) {
             rowsBySection.significance?.title_en,
           ) ?? aboutPage.significance.title,
         paragraphs: significanceRows ?? aboutPage.significance.paragraphs,
+        image:
+          safeImage(rowsBySection.significance?.image) ??
+          defaults.significance.image,
+        imageAlt:
+          pair(
+            rowsBySection.significance?.image_alt_hi,
+            rowsBySection.significance?.image_alt_en,
+          ) ?? defaults.significance.imageAlt,
+        imageCaption:
+          pair(
+            rowsBySection.significance?.image_caption_hi,
+            rowsBySection.significance?.image_caption_en,
+          ) ?? defaults.significance.imageCaption,
       },
     };
   } catch {
-    return aboutPage;
+    return defaults;
   }
 }
 
@@ -731,7 +900,7 @@ export async function getDonations(lang: Lang): Promise<SevaPurpose[]> {
             },
           ctaHref:
             clean(item.cta_href_hi) || clean(item.cta_href_en) || "/contact",
-          image: clean(item.image) || undefined,
+          image: safeImage(item.image),
         };
       })
       .filter((item): item is SevaPurpose => item !== null);

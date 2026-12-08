@@ -148,6 +148,12 @@ export function localizedPath(lang: string, path = ""): string {
   return `/${lang}${clean}`;
 }
 
+export function mahantProfilePath(slug: string): string {
+  if (slug === "mahant-ji") return "/mahant-ji";
+  if (slug === "spiritual-head") return "/spiritual-head";
+  return `/mahant-ji/${slug}`;
+}
+
 export function otherLanguage(lang: string): "hi" | "en" {
   return lang === "hi" ? "en" : "hi";
 }

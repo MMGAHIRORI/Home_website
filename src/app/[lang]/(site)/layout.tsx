@@ -5,8 +5,9 @@ import { Footer } from "@/components/Footer";
 import { FloatingActions } from "@/components/FloatingActions";
 import { Header } from "@/components/Header";
 import { JsonLd } from "@/components/JsonLd";
-import { getSiteSettings } from "@/lib/content-fetch";
+import { getMahantProfiles, getSiteSettings } from "@/lib/content-fetch";
 import { organizationSchema, websiteSchema } from "@/lib/seo";
+import { mahantProfilePath, navItems } from "@/lib/site";
 import { assertLang } from "@/lib/utils";
 
 export const revalidate = 60;
@@ -21,11 +22,29 @@ export default async function SiteLayout({
   const { lang: rawLang } = await params;
   if (rawLang !== "hi" && rawLang !== "en") notFound();
   const lang = assertLang(rawLang);
-  const siteSettings = await getSiteSettings(lang);
+  const [siteSettings, mahantProfiles] = await Promise.all([
+    getSiteSettings(lang),
+    getMahantProfiles(),
+  ]);
+
+  const resolvedNavItems = navItems.map((item) => {
+    if (item.href !== "/mahant-ji") return item;
+    if (mahantProfiles.length === 0) {
+      return { ...item, children: undefined };
+    }
+    return {
+      ...item,
+      href: mahantProfilePath(mahantProfiles[0].slug),
+      children: mahantProfiles.map((profile) => ({
+        href: mahantProfilePath(profile.slug),
+        label: profile.title,
+      })),
+    };
+  });
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header lang={lang} siteSettings={siteSettings} />
+      <Header lang={lang} siteSettings={siteSettings} items={resolvedNavItems} />
       <main id="main" className="flex-1">
         {children}
       </main>

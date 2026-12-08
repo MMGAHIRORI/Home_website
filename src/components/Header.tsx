@@ -12,7 +12,7 @@ import {
   Phone,
   X,
 } from "lucide-react";
-import type { Lang, SiteSettings } from "@/lib/types";
+import type { Lang, NavItem, SiteSettings } from "@/lib/types";
 import {
   localizedPath,
   navItems,
@@ -74,9 +74,11 @@ function LanguageSwitcher({
 export function Header({
   lang,
   siteSettings,
+  items = navItems,
 }: {
   lang: Lang;
   siteSettings: SiteSettings;
+  items?: NavItem[];
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -159,14 +161,14 @@ export function Header({
             className="hidden items-center gap-0.5 xl:flex"
             aria-label={lang === "hi" ? "मुख्य नेविगेशन" : "Main navigation"}
           >
-            {navItems.map((item) => {
+            {items.map((item) => {
               const active = isActive(item.href, item.children);
               return (
                 <div key={item.href} className="group relative">
                   <Link
                     href={localizedPath(lang, item.href)}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2",
+                      "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-[12.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2",
                       active
                         ? "bg-cream-deep text-maroon"
                         : "text-ink/75 hover:bg-cream-deep/70 hover:text-maroon",
@@ -208,7 +210,7 @@ export function Header({
             </div>
             <Link
               href={localizedPath(lang, "/contact")}
-              className="hidden min-h-10 items-center rounded-full border border-maroon bg-maroon px-4 text-[11px] font-medium tracking-wide text-cream transition-colors hover:border-maroon-deep hover:bg-maroon-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 lg:inline-flex"
+              className="hidden min-h-10 items-center whitespace-nowrap rounded-full border border-maroon bg-maroon px-4 text-[12px] font-medium tracking-wide text-cream transition-colors hover:border-maroon-deep hover:bg-maroon-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 lg:inline-flex"
             >
               {lang === "hi" ? "दर्शन हेतु संपर्क" : "Plan a visit"}
             </Link>
@@ -252,7 +254,7 @@ export function Header({
               aria-label={lang === "hi" ? "मोबाइल मुख्य नेविगेशन" : "Mobile main navigation"}
             >
               <ul className="divide-y divide-line/70">
-                {navItems.map((item) => (
+                {items.map((item) => (
                   <li key={item.href} className="py-1">
                     <Link
                       href={localizedPath(lang, item.href)}

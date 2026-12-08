@@ -23,7 +23,7 @@ import {
   serviceNavigation,
   siteUrl,
 } from "@/lib/site";
-import { pageMetadata } from "@/lib/seo";
+import { absoluteUrl, pageMetadata } from "@/lib/seo";
 import { ui } from "@/lib/ui";
 import { assertLang } from "@/lib/utils";
 
@@ -63,8 +63,11 @@ export default async function SpiritualHeadPage({
 }) {
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
-  const siteSettings = await getSiteSettings(lang);
-  const profile = await getMahantProfile("spiritual-head");
+  const [siteSettings, profile, predecessorProfile] = await Promise.all([
+    getSiteSettings(lang),
+    getMahantProfile("spiritual-head"),
+    getMahantProfile("mahant-ji"),
+  ]);
   const pageTitle = profile?.title ?? spiritualHeadPage.title;
   const pageSubtitle = profile?.subtitle ?? spiritualHeadPage.subtitle;
   const introParagraphs = profile?.intro?.[lang]?.length
@@ -82,11 +85,11 @@ export default async function SpiritualHeadPage({
     isPartOf: { "@id": `${siteUrl}/#website` },
     mainEntity: {
       "@type": "Person",
-      name: ashram.spiritualHead[lang],
+      name: pageTitle[lang],
       jobTitle:
         lang === "hi" ? "आश्रम के आध्यात्मिक प्रमुख" : "Spiritual head of the Ashram",
       affiliation: { "@id": `${siteUrl}/#ashram` },
-      ...(profile?.image ? { image: `${siteUrl}${profile.image}` } : {}),
+      ...(profile?.image ? { image: absoluteUrl(profile.image) } : {}),
     },
   };
 
@@ -280,10 +283,10 @@ export default async function SpiritualHeadPage({
                   {lang === "hi" ? "आश्रम की परंपरा" : "The Ashram tradition"}
                 </p>
                 <h2 className="mt-3 font-heading text-2xl font-semibold leading-snug text-cream sm:text-3xl">
-                  {spiritualHeadPage.predecessorTitle[lang]}
+                  {predecessorProfile?.title?.[lang] ?? spiritualHeadPage.predecessorTitle[lang]}
                 </h2>
                 <p className="mt-3 max-w-lg text-[12px] leading-6 text-cream/60">
-                  {spiritualHeadPage.predecessorText[lang]}
+                  {predecessorProfile?.subtitle?.[lang] ?? spiritualHeadPage.predecessorText[lang]}
                 </p>
               </div>
               <Link

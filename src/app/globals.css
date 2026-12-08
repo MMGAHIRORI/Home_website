@@ -5,7 +5,7 @@
 :root {
   --font-body: "Noto Sans Devanagari", "Inter", system-ui, sans-serif;
   --font-heading: "Noto Serif Devanagari", "Poppins", Georgia, serif;
-  --header-height: 74px;
+  --header-height: 112px;
 }
 
 html.lang-en {
@@ -13,6 +13,7 @@ html.lang-en {
   --font-heading: "Poppins", "Noto Serif Devanagari", Georgia, sans-serif;
 }
 
+@layer base {
 html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-height) + 24px);
@@ -23,7 +24,7 @@ body {
   @apply bg-cream text-ink antialiased;
   font-family: var(--font-body);
   font-feature-settings: "kern", "liga";
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body::before {
@@ -72,6 +73,7 @@ button,
 label,
 a {
   font-family: var(--font-body);
+}
 }
 
 @layer components {
@@ -139,6 +141,10 @@ a {
   .paper-panel {
     @apply border border-line/90 bg-cream-light;
     box-shadow: 0 24px 60px -44px rgba(74, 28, 28, 0.35);
+  }
+
+  .card-surface {
+    @apply rounded-3xl border border-line/90 bg-cream-light shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:border-gold/70 hover:shadow-card;
   }
 }
 

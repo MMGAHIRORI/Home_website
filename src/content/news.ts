@@ -34,18 +34,18 @@ export const news: NewsItem[] = [
       en: "An invitation to support festival and bhandara seva",
     },
     excerpt: {
-      hi: "उत्सव एवं अन्नदान सेवा में सहभागिता के इच्छुक श्रद्धालु आश्रम से संपर्क कर सकते हैं। कोई ऑनलाइन भुगतान लिंक उपलब्ध नहीं है।",
-      en: "Devotees wishing to participate in festival and annadan seva may contact the Ashram. No online payment link is currently provided.",
+      hi: "उत्सव एवं अन्नदान सेवा में सहभागिता के इच्छुक श्रद्धालु दान पृष्ठ या आश्रम के आधिकारिक संपर्क माध्यम से जुड़ सकते हैं।",
+      en: "Devotees wishing to participate in festival and annadan seva may contribute via the Donation page or contact the Ashram.",
     },
     body: {
       hi: [
         "महर्षि मंगल गिरि आश्रम में उत्सव एवं भंडारा सेवा के अवसरों पर श्रद्धालुओं के सहयोग की परंपरा है। सेवा में सहयोग करने की इच्छा रखने वाले श्रद्धालु आश्रम से सीधे संपर्क कर सकते हैं।",
-        "आश्रम की ओर से अभी कोई ऑनलाइन भुगतान लिंक, बैंक विवरण, यूपीआई आईडी अथवा क्यूआर कोड इस वेबसाइट पर उपलब्ध नहीं कराया गया है। दान अथवा सेवा-सहयोग से पहले आश्रम से पुष्टि अवश्य करें।",
+        "आश्रम की आधिकारिक UPI ID (Q482320059@ybl), QR कोड और स्टेट बैंक ऑफ इंडिया (Hardoi) खाता विवरण वेबसाइट के 'सेवा एवं दान' पृष्ठ पर उपलब्ध हैं।",
         "भंडारा, अन्नदान अथवा उत्सव सेवा से जुड़ी किसी भी जानकारी के लिए दिए गए फोन नंबर अथवा ईमेल का उपयोग करें।",
       ],
       en: [
         "At Maharshi Mangal Giri Ashram, devotees have a tradition of supporting festival and bhandara seva. Those wishing to help may contact the Ashram directly.",
-        "No online payment link, bank details, UPI ID or QR code has currently been provided on this website on behalf of the Ashram. Please confirm directly with the Ashram before making any donation or seva contribution.",
+        "The Ashram's official UPI ID (Q482320059@ybl), QR code and State Bank of India (Hardoi) account details are published on the Donation page.",
         "For any information related to bhandara, annadan or festival seva, please use the phone number or email provided on this website.",
       ],
     },

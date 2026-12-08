@@ -19,7 +19,7 @@ import { SectionHeading } from "@/components/SectionHeading";
 import { mahantPage } from "@/content/pages";
 import { getMahantProfile } from "@/lib/content-fetch";
 import { ashram, localizedPath, siteUrl } from "@/lib/site";
-import { pageMetadata } from "@/lib/seo";
+import { absoluteUrl, pageMetadata } from "@/lib/seo";
 import { assertLang } from "@/lib/utils";
 
 export const revalidate = 60;
@@ -55,7 +55,10 @@ export default async function MahantJiPage({
 }) {
   const { lang: rawLang } = await params;
   const lang = assertLang(rawLang);
-  const profile = await getMahantProfile("mahant-ji");
+  const [profile, currentProfile] = await Promise.all([
+    getMahantProfile("mahant-ji"),
+    getMahantProfile("spiritual-head"),
+  ]);
   const pageTitle = profile?.title ?? mahantPage.title;
   const pageSubtitle = profile?.subtitle ?? mahantPage.subtitle;
   const introParagraphs = profile?.intro?.[lang]?.length
@@ -77,9 +80,9 @@ export default async function MahantJiPage({
     isPartOf: { "@id": `${siteUrl}/#website` },
     mainEntity: {
       "@type": "Person",
-      name: ashram.predecessor[lang],
+      name: pageTitle[lang],
       description: pageSubtitle[lang],
-      image: `${siteUrl}${portraitImage}`,
+      image: absoluteUrl(portraitImage),
       affiliation: { "@id": `${siteUrl}/#ashram` },
     },
   };
@@ -129,7 +132,7 @@ export default async function MahantJiPage({
                     {lang === "hi" ? "ब्रह्मलीन संत" : "Bramhaleen saint"}
                   </p>
                   <p className="mt-2 font-heading text-[24px] font-semibold leading-snug text-cream">
-                    {ashram.predecessor[lang]}
+                    {pageTitle[lang]}
                   </p>
                   <p className="mt-3 text-[10px] leading-5 text-cream/65">
                     {portraitCaption[lang]}
@@ -297,10 +300,10 @@ export default async function MahantJiPage({
                   {mahantPage.currentHead.title[lang]}
                 </p>
                 <h2 className="mt-4 font-heading text-3xl font-semibold leading-tight text-cream sm:text-4xl">
-                  {ashram.spiritualHead[lang]}
+                  {currentProfile?.title?.[lang] ?? ashram.spiritualHead[lang]}
                 </h2>
                 <p className="mt-4 max-w-xl text-[13px] leading-7 text-cream/65">
-                  {mahantPage.currentHead.text[lang]}
+                  {currentProfile?.subtitle?.[lang] ?? mahantPage.currentHead.text[lang]}
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 lg:justify-end">

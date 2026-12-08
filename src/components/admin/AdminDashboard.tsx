@@ -20,10 +20,13 @@ import {
   HeartHandshake,
   Home,
   Image as ImageIcon,
+  Inbox,
+  Info,
   Landmark,
   LayoutDashboard,
   Loader2,
   LockKeyhole,
+  Mail,
   Newspaper,
   Pencil,
   Plus,
@@ -57,6 +60,9 @@ const tabIcons: Record<string, typeof LayoutDashboard> = {
   mahant_profiles: UserRound,
   temples: Landmark,
   donations: HeartHandshake,
+  about: Info,
+  contact_messages: Mail,
+  donation_inquiries: Inbox,
 };
 
 function labelFor(key: string) {
@@ -449,31 +455,24 @@ function Overview({
   onNavigate: (key: string) => void;
 }) {
   const cards = [
-    {
-      key: "events",
-      label: "Events",
-      description: "Programmes and festivals",
-    },
-    {
-      key: "news",
-      label: "Announcements",
-      description: "Notices and updates",
-    },
-    {
-      key: "gallery",
-      label: "Gallery images",
-      description: "Authentic photographs",
-    },
+    { key: "events", label: "Events", description: "Programmes and festivals" },
+    { key: "news", label: "Announcements", description: "Notices and updates" },
+    { key: "gallery", label: "Gallery images", description: "Authentic photographs" },
+    { key: "temples", label: "Temples", description: "Sacred campus temples" },
+    { key: "mahant_profiles", label: "Mahant profiles", description: "Leadership & navbar" },
+    { key: "donations", label: "Donations & Seva", description: "Seva purposes" },
+    { key: "contact_messages", label: "Contact messages", description: "Visitor enquiries" },
+    { key: "donation_inquiries", label: "Donation inquiries", description: "Seva support requests" },
   ];
 
   return (
     <div>
       <PageHeading
         title="Content dashboard"
-        description="Manage the content records that feed the Ashram website integration. Only verified, authentic information should be published."
+        description="Manage the content records that appear on the public website. Only verified, authentic information should be published."
       />
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (
           <button
             key={card.key}
@@ -537,9 +536,8 @@ function Overview({
           </p>
           {!localPreview && (
             <p className="mt-4 rounded-xl border border-gold/30 bg-gold/[0.06] p-3 text-[10px] leading-5 text-muted">
-              Public pages currently use the reviewed content modules in{" "}
-              <code className="rounded bg-cream px-1 py-0.5 text-[9px]">src/content</code>. The
-              Supabase records are the admin data layer for the content integration.
+              Changes saved with <strong>Published</strong> enabled immediately update the
+              live website and purge cached pages.
             </p>
           )}
           <Link
@@ -1008,6 +1006,7 @@ function toFormValues(collection: AdminCollection, row: AdminRow): FormValues {
 function buildPayload(collection: AdminCollection, values: FormValues): AdminRow {
   const payload: AdminRow = {};
   for (const field of collection.fields) {
+    if (field.readOnly) continue;
     const value = values[field.name];
     if (field.type === "boolean") {
       payload[field.name] = Boolean(value);
@@ -1018,10 +1017,25 @@ function buildPayload(collection: AdminCollection, values: FormValues): AdminRow
         .filter(Boolean);
     } else if (field.type === "number") {
       const text = String(value ?? "").trim();
-      payload[field.name] = text === "" ? null : Number(text);
+      if (text === "") {
+        payload[field.name] = field.name === "sort_order" ? 0 : null;
+      } else {
+        const parsed = Number(text);
+        payload[field.name] = Number.isFinite(parsed)
+          ? Math.trunc(parsed)
+          : field.name === "sort_order"
+            ? 0
+            : null;
+      }
     } else if (field.type === "date") {
       const text = String(value ?? "").trim();
       payload[field.name] = text === "" ? null : text;
+    } else if (field.name === "slug") {
+      payload[field.name] = String(value ?? "")
+        .trim()
+        .toLowerCase()
+        .replace(/^\/+|\/+$/g, "")
+        .replace(/\s+/g, "-");
     } else {
       payload[field.name] = String(value ?? "").trim();
     }
@@ -1153,8 +1167,10 @@ function FieldControl({
   value: string | boolean;
   onChange: (value: string | boolean) => void;
 }) {
-  const inputClass =
-    "min-h-10 w-full rounded-xl border border-line bg-cream px-3 text-[12px] text-ink outline-none transition-colors placeholder:text-muted/40 focus:border-gold-dark focus:ring-2 focus:ring-gold/20";
+  const inputClass = cn(
+    "min-h-10 w-full rounded-xl border border-line bg-cream px-3 text-[12px] text-ink outline-none transition-colors placeholder:text-muted/40 focus:border-gold-dark focus:ring-2 focus:ring-gold/20",
+    field.readOnly && "cursor-not-allowed bg-cream-deep/60 text-muted",
+  );
   const wide =
     field.wide || field.type === "textarea" || field.type === "lines";
 
@@ -1164,6 +1180,7 @@ function FieldControl({
         <input
           type="checkbox"
           checked={Boolean(value)}
+          disabled={field.readOnly}
           onChange={(event) => onChange(event.target.checked)}
           className="mt-0.5 h-4 w-4 accent-maroon"
         />
@@ -1185,6 +1202,7 @@ function FieldControl({
       {field.type === "textarea" || field.type === "lines" ? (
         <textarea
           value={String(value ?? "")}
+          readOnly={field.readOnly}
           onChange={(event) => onChange(event.target.value)}
           rows={field.type === "lines" ? 5 : 3}
           placeholder={field.placeholder}
@@ -1193,6 +1211,7 @@ function FieldControl({
       ) : field.type === "select" ? (
         <select
           value={String(value ?? "")}
+          disabled={field.readOnly}
           onChange={(event) => onChange(event.target.value)}
           className={inputClass}
         >
@@ -1216,6 +1235,7 @@ function FieldControl({
                     : "text"
           }
           value={String(value ?? "")}
+          readOnly={field.readOnly}
           onChange={(event) => onChange(event.target.value)}
           placeholder={field.placeholder}
           className={inputClass}

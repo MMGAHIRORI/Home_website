@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
-import { getEvents, getNews, getTemples } from "@/lib/content-fetch";
+import { getEvents, getMahantProfiles, getNews, getTemples } from "@/lib/content-fetch";
 import { services } from "@/content/services";
-import { siteUrl } from "@/lib/site";
+import { mahantProfilePath, siteUrl } from "@/lib/site";
 
 export const revalidate = 60;
 
@@ -37,10 +37,11 @@ function entry(path: string, priority: number): MetadataRoute.Sitemap[number] {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [events, news, temples] = await Promise.all([
+  const [events, news, temples, mahantProfiles] = await Promise.all([
     getEvents("hi"),
     getNews("hi"),
     getTemples("hi"),
+    getMahantProfiles(),
   ]);
 
   const pages: MetadataRoute.Sitemap = staticPaths.map((path) =>
@@ -63,5 +64,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry(`/temples/${temple.slug}`, 0.7),
   );
 
-  return [...pages, ...servicePages, ...templePages, ...eventPages, ...newsPages];
+  const customMahantPages: MetadataRoute.Sitemap = mahantProfiles
+    .filter((p) => p.slug !== "mahant-ji" && p.slug !== "spiritual-head")
+    .map((p) => entry(mahantProfilePath(p.slug), 0.7));
+
+  return [...pages, ...customMahantPages, ...servicePages, ...templePages, ...eventPages, ...newsPages];
 }

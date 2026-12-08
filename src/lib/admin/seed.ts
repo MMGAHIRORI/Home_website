@@ -1,6 +1,7 @@
 import { events } from "@/content/events";
 import { galleryItems } from "@/content/gallery";
 import { news } from "@/content/news";
+import { aboutPage } from "@/content/pages";
 import { settings } from "@/lib/site";
 import { temples } from "@/content/temples";
 
@@ -15,6 +16,9 @@ export interface AdminSeed {
   mahant_profiles: AdminRow[];
   temples: AdminRow[];
   donations: AdminRow[];
+  about: AdminRow[];
+  contact_messages: AdminRow[];
+  donation_inquiries: AdminRow[];
 }
 
 export function buildAdminSeed(): AdminSeed {
@@ -199,5 +203,59 @@ export function buildAdminSeed(): AdminSeed {
         published: true,
       },
     ],
+    about: [
+      {
+        id: "about-intro",
+        section_key: "intro",
+        title_hi: aboutPage.intro.title.hi,
+        title_en: aboutPage.intro.title.en,
+        subtitle_hi: aboutPage.intro.eyebrow.hi,
+        subtitle_en: aboutPage.intro.eyebrow.en,
+        body_hi: aboutPage.intro.paragraphs.hi,
+        body_en: aboutPage.intro.paragraphs.en,
+        image: "/images/portrait-shiv-giri.webp",
+        image_alt_hi: aboutPage.imageCaption.hi,
+        image_alt_en: aboutPage.imageCaption.en,
+        image_caption_hi: aboutPage.imageCaption.hi,
+        image_caption_en: aboutPage.imageCaption.en,
+        sort_order: 1,
+        published: true,
+      },
+      {
+        id: "about-mission",
+        section_key: "mission",
+        title_hi: aboutPage.mission.title.hi,
+        title_en: aboutPage.mission.title.en,
+        body_hi: [aboutPage.mission.text.hi],
+        body_en: [aboutPage.mission.text.en],
+        sort_order: 2,
+        published: true,
+      },
+      {
+        id: "about-vision",
+        section_key: "vision",
+        title_hi: aboutPage.vision.title.hi,
+        title_en: aboutPage.vision.title.en,
+        body_hi: [aboutPage.vision.text.hi],
+        body_en: [aboutPage.vision.text.en],
+        sort_order: 3,
+        published: true,
+      },
+      {
+        id: "about-significance",
+        section_key: "significance",
+        title_hi: aboutPage.significance.title.hi,
+        title_en: aboutPage.significance.title.en,
+        subtitle_hi: aboutPage.significance.eyebrow.hi,
+        subtitle_en: aboutPage.significance.eyebrow.en,
+        body_hi: aboutPage.significance.paragraphs.hi,
+        body_en: aboutPage.significance.paragraphs.en,
+        image: "/images/festival-invitation.webp",
+        sort_order: 4,
+        published: true,
+      },
+    ],
+    contact_messages: [],
+    donation_inquiries: [],
   };
 }

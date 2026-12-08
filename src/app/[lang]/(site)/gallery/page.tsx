@@ -88,17 +88,17 @@ export default async function GalleryPage({
 
       <section className="py-14 sm:py-20">
         <div className="container-shell">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-6">
-            <p className="flex items-start gap-2.5 text-[11px] leading-6 text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line/80 bg-cream-light/85 px-5 py-4 shadow-soft">
+            <p className="flex items-center gap-2.5 text-[13px] leading-6 text-muted">
               <Camera
-                className="mt-1 h-4 w-4 shrink-0 text-gold-dark"
+                className="h-4 w-4 shrink-0 text-gold-dark"
                 strokeWidth={1.7}
                 aria-hidden="true"
               />
-              {galleryPage.photoNote[lang]}
+              <span>{galleryPage.photoNote[lang]}</span>
             </p>
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-cream-light px-3.5 py-1.5 text-[9px] uppercase tracking-[0.16em] text-muted">
-              <Images className="h-3 w-3 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-cream px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-maroon">
+              <Images className="h-3.5 w-3.5 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
               {galleryItems.length} {lang === "hi" ? "छायाचित्र" : "photographs"}
             </span>
           </div>
@@ -113,15 +113,15 @@ export default async function GalleryPage({
         <div className="container-shell">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.24em] text-saffron-deep">
+              <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-saffron-deep">
                 {galleryPage.videoTitle[lang]}
               </p>
               <h2 className="mt-2 font-heading text-2xl font-semibold text-maroon sm:text-3xl">
                 {lang === "hi" ? "आश्रम का वीडियो दर्शन" : "Video darshan of the Ashram"}
               </h2>
             </div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-3.5 py-1.5 text-[9px] uppercase tracking-[0.16em] text-muted">
-              <Youtube className="h-3 w-3 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-cream-light px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-maroon">
+              <Youtube className="h-3.5 w-3.5 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
               {lang === "hi" ? "आधिकारिक चैनल शीघ्र" : "Official channel coming soon"}
             </span>
           </div>

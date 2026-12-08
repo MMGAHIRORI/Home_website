@@ -147,6 +147,17 @@ export default async function NewsPage({
             </article>
           )}
 
+          {!featured && (
+            <div className="mt-10 rounded-3xl border border-dashed border-gold/40 bg-cream-deep/40 px-6 py-12 text-center">
+              <Bell className="mx-auto h-7 w-7 text-gold-dark" strokeWidth={1.4} aria-hidden="true" />
+              <p className="mt-4 text-sm text-muted">
+                {lang === "hi"
+                  ? "आश्रम की नवीनतम सूचनाएँ शीघ्र प्रकाशित की जाएँगी।"
+                  : "Ashram announcements will be published here soon."}
+              </p>
+            </div>
+          )}
+
           {rest.length > 0 && (
             <div className="mt-10 grid gap-4 md:grid-cols-2">
               {rest.map((item) => (

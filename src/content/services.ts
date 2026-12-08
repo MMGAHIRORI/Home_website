@@ -282,8 +282,8 @@ export const services: Service[] = [
       ],
     },
     note: {
-      hi: "भंडारा अथवा अन्नदान में सहयोग की इच्छा हो तो कृपया आश्रम से सीधे संपर्क करें। वेबसाइट पर कोई बैंक विवरण या भुगतान लिंक उपलब्ध नहीं है।",
-      en: "If you wish to support a bhandara or annadan, please contact the Ashram directly. No bank details or payment links are provided on this website.",
+      hi: "भंडारा अथवा अन्नदान में सहयोग की इच्छा हो तो दान पृष्ठ पर उपलब्ध UPI / बैंक विवरण का उपयोग करें या आश्रम से सीधे संपर्क करें।",
+      en: "If you wish to support a bhandara or annadan, please use the official UPI / bank details on the Donation page or contact the Ashram directly.",
     },
   },
   {

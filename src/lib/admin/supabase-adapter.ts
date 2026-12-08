@@ -2,15 +2,50 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AdminCollection } from "./config";
 import type { AdminAdapter, AdminRow } from "./types";
 
+function cleanSlug(raw: unknown): string {
+  return String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^\/+|\/+$/g, "")
+    .replace(/\s+/g, "-");
+}
+
+function normaliseImagePath(raw: unknown): string {
+  const value = String(raw ?? "").trim();
+  if (!value) return "";
+  if (/^(images|brand)\//i.test(value)) return `/${value}`;
+  return value;
+}
+
 function normaliseRow(collection: AdminCollection, row: AdminRow): AdminRow {
-  const payload: AdminRow = { ...row };
+  const payload: AdminRow = {};
+  if (row.id !== undefined && row.id !== null) {
+    payload.id = row.id;
+  }
+
   for (const field of collection.fields) {
-    if (field.type === "date" && payload[field.name] === "") {
+    if (field.readOnly) continue;
+    const raw = row[field.name];
+
+    if (field.type === "date" && raw === "") {
       payload[field.name] = null;
-    }
-    if (field.type === "number" && typeof payload[field.name] === "string") {
-      const value = Number(payload[field.name]);
-      payload[field.name] = Number.isFinite(value) ? value : null;
+    } else if (field.type === "number") {
+      if (raw === null || raw === undefined || raw === "") {
+        payload[field.name] = field.name === "sort_order" ? 0 : null;
+      } else {
+        const value = Number(raw);
+        payload[field.name] = Number.isFinite(value)
+          ? Math.trunc(value)
+          : field.name === "sort_order"
+            ? 0
+            : null;
+      }
+    } else if (field.name === "slug") {
+      payload[field.name] = cleanSlug(raw);
+    } else if (field.name === "image" || field.name === "src") {
+      payload[field.name] = normaliseImagePath(raw);
+    } else {
+      payload[field.name] = raw;
     }
   }
   return payload;

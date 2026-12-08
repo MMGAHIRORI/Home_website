@@ -179,14 +179,14 @@ export const homePage = {
     } satisfies Text,
     bullets: {
       hi: [
-        "सहयोग की पुष्टि आश्रम से सीधे करें",
-        "वेबसाइट पर कोई बैंक विवरण या ऑनलाइन भुगतान लिंक नहीं है",
-        "सेवा की इच्छा और व्यवस्था पर आश्रम का मार्गदर्शन लें",
+        "UPI (Q482320059@ybl) और QR कोड द्वारा सरल सहयोग",
+        "आधिकारिक स्टेट बैंक खाता एवं IFSC विवरण उपलब्ध",
+        "सबमिट करने पर तुरंत रसीद प्राप्त करने की सुविधा",
       ],
       en: [
-        "Confirm any contribution directly with the Ashram",
-        "No bank details or online payment link are published on this website",
-        "Seek the Ashram's guidance on the seva and its arrangements",
+        "Simple seva offering via official UPI (Q482320059@ybl) & QR code",
+        "Official State Bank of India account & IFSC details available",
+        "Instant seva receipt generation on submission",
       ],
     } satisfies Localized<string[]>,
     primaryCta: { hi: "सेवा के बारे में जानें", en: "Learn about seva" } satisfies Text,
@@ -511,8 +511,8 @@ export const contactPage = {
         en: "Is online donation available?",
       } satisfies Text,
       a: {
-        hi: "इस वेबसाइट पर अभी कोई बैंक विवरण, यूपीआई आईडी, क्यूआर कोड अथवा ऑनलाइन भुगतान लिंक उपलब्ध नहीं है। दान संबंधी जानकारी के लिए आश्रम से सीधे संपर्क करें।",
-        en: "This website does not currently provide any bank details, UPI ID, QR code or online payment link. Please contact the Ashram directly for donation-related information.",
+        hi: "जी हाँ, सेवा एवं दान पृष्ठ पर आश्रम की आधिकारिक UPI ID (Q482320059@ybl), QR कोड और स्टेट बैंक ऑफ इंडिया (Hardoi) के बैंक खाता विवरण उपलब्ध हैं।",
+        en: "Yes. The Ashram's official UPI ID (Q482320059@ybl), QR code, and State Bank of India (Hardoi) bank transfer details are published on the Donation page.",
       } satisfies Text,
     },
     {
@@ -560,11 +560,11 @@ export const donatePage = {
     paragraphs: {
       hi: [
         "सनातन परंपरा में दान और सेवा का अर्थ केवल सहयोग नहीं, बल्कि समर्पण और सहभाव का अभ्यास है। आश्रम में भंडारा, अन्नदान एवं धार्मिक आयोजनों के माध्यम से सेवा-भाव को जीवंत रखा जाता है।",
-        "इस वेबसाइट पर अभी कोई बैंक खाता संख्या, यूपीआई आईडी, क्यूआर कोड अथवा भुगतान गेटवे उपलब्ध नहीं कराया गया है। किसी भी दान अथवा सेवा-सहयोग से पहले आश्रम से सीधे पुष्टि करें।",
+        "आश्रम के आधिकारिक UPI (Q482320059@ybl), QR कोड अथवा स्टेट बैंक ऑफ इंडिया खाता (00000044399226357, IFSC: SBIN0000649) के माध्यम से सेवा सहयोग अर्पित करें और अपनी तुरंत रसीद प्राप्त करें।",
       ],
       en: [
         "In Sanatan tradition, giving and seva are not only acts of support; they are a practice of surrender and fellowship. The Ashram keeps this spirit alive through bhandara, annadan and religious gatherings.",
-        "This website does not currently provide a bank account number, UPI ID, QR code or payment gateway. Please confirm directly with the Ashram before making any donation or seva contribution.",
+        "Offer your seva support through the official Ashram UPI (Q482320059@ybl), QR code or State Bank of India account (00000044399226357, IFSC: SBIN0000649) and generate your instant receipt.",
       ],
     } satisfies Localized<string[]>,
   },
@@ -585,22 +585,22 @@ export const donatePage = {
     title: { hi: "सहयोग की प्रक्रिया", en: "How to offer support" } satisfies Text,
     steps: {
       hi: [
-        "आश्रम को फोन अथवा ईमेल से संपर्क करें।",
-        "सेवा अथवा दान का उद्देश्य स्पष्ट करें।",
-        "आश्रम द्वारा पुष्ट किए गए माध्यम एवं व्यवस्था का पालन करें।",
+        "दान पृष्ठ पर राशि व सेवा का उद्देश्य चुनें और UPI QR या बैंक ट्रांसफर से भुगतान करें।",
+        "अपना नाम, ईमेल और विवरण भरकर 'Proceed & Get Receipt' पर क्लिक करें।",
+        "तुरंत प्राप्त हुई रसीद को अपने रिकॉर्ड के लिए प्रिंट या सेव कर लें।",
       ],
       en: [
-        "Contact the Ashram by phone or email.",
-        "Explain the purpose of your seva or contribution.",
-        "Use only the method and arrangements confirmed by the Ashram.",
+        "Select your offering amount and purpose on the Donation page and pay via UPI QR or Bank Transfer.",
+        "Fill in your name, email and details, then click 'Proceed & Get Receipt'.",
+        "Print or save the instant acknowledgement receipt for your records.",
       ],
     } satisfies Localized<string[]>,
   },
   transparency: {
     title: { hi: "पारदर्शिता सूचना", en: "Transparency notice" } satisfies Text,
     text: {
-      hi: "यह वेबसाइट किसी भुगतान की स्वीकृति, रसीद अथवा धन-प्राप्ति की पुष्टि नहीं करती। किसी भी अज्ञात लिंक, क्यूआर कोड अथवा व्यक्तिगत खाते पर दान न करें। आश्रम के आधिकारिक संपर्क माध्यमों से ही पुष्टि करें।",
-      en: "This website does not confirm any payment, receipt or receipt of funds. Do not donate to an unknown link, QR code or personal account. Confirm only through the Ashram's official contact channels.",
+      hi: "आश्रम के लिए सभी सहयोग केवल आधिकारिक UPI ID (Q482320059@ybl) अथवा स्टेट बैंक ऑफ इंडिया (Hardoi) खाता संख्या 00000044399226357 (IFSC: SBIN0000649) पर ही स्वीकार किए जाते हैं।",
+      en: "All offerings for the Ashram are accepted only via the official UPI ID (Q482320059@ybl) or State Bank of India (Hardoi) account 00000044399226357 (IFSC: SBIN0000649).",
     } satisfies Text,
   },
   cta: { hi: "आश्रम से संपर्क करें", en: "Contact the Ashram" } satisfies Text,

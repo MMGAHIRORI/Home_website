@@ -19,6 +19,9 @@ function readStore(seed: AdminSeed): AdminSeed {
       mahant_profiles: Array.isArray(parsed.mahant_profiles) ? (parsed.mahant_profiles as AdminRow[]) : seed.mahant_profiles,
       temples: Array.isArray(parsed.temples) ? (parsed.temples as AdminRow[]) : seed.temples,
       donations: Array.isArray(parsed.donations) ? (parsed.donations as AdminRow[]) : seed.donations,
+      about: Array.isArray(parsed.about) ? (parsed.about as AdminRow[]) : seed.about,
+      contact_messages: Array.isArray(parsed.contact_messages) ? (parsed.contact_messages as AdminRow[]) : seed.contact_messages,
+      donation_inquiries: Array.isArray(parsed.donation_inquiries) ? (parsed.donation_inquiries as AdminRow[]) : seed.donation_inquiries,
     };
   } catch {
     return seed;
@@ -39,7 +42,10 @@ function seedKeyToCollection(key: string): keyof AdminSeed | null {
     key === "homepage" ||
     key === "mahant_profiles" ||
     key === "temples" ||
-    key === "donations"
+    key === "donations" ||
+    key === "about" ||
+    key === "contact_messages" ||
+    key === "donation_inquiries"
   ) {
     return key;
   }

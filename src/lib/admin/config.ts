@@ -15,6 +15,7 @@ export interface AdminField {
   label: string;
   type: AdminFieldType;
   required?: boolean;
+  readOnly?: boolean;
   placeholder?: string;
   help?: string;
   options?: { value: string; label: string }[];
@@ -239,6 +240,7 @@ export const collections: AdminCollection[] = [
       { name: "cta_label_en", label: "CTA label — English", type: "text" },
       { name: "cta_href_hi", label: "CTA href — Hindi", type: "text", placeholder: "/contact" },
       { name: "cta_href_en", label: "CTA href — English", type: "text", placeholder: "/contact" },
+      { name: "sort_order", label: "Sort order", type: "number", help: "Lower numbers appear first." },
       { name: "published", label: "Published", type: "boolean" },
     ],
     supportsCreate: true,
@@ -311,6 +313,106 @@ export const collections: AdminCollection[] = [
     ],
     supportsCreate: true,
     supportsDelete: true,
+  },
+  {
+    key: "about",
+    table: "about_content",
+    label: "About Page",
+    singular: "About section",
+    description:
+      "Manage About page sections (intro, mission, vision, significance). Publish a row to display it on the About page.",
+    listFields: [
+      { name: "section_key", label: "Section" },
+      { name: "title_hi", label: "Title — Hindi" },
+      { name: "title_en", label: "Title — English" },
+      { name: "published", label: "Published" },
+    ],
+    fields: [
+      { name: "section_key", label: "Section key", type: "text", required: true, placeholder: "intro, mission, vision, significance" },
+      { name: "title_hi", label: "Title — Hindi", type: "text" },
+      { name: "title_en", label: "Title — English", type: "text" },
+      { name: "subtitle_hi", label: "Subtitle — Hindi", type: "text" },
+      { name: "subtitle_en", label: "Subtitle — English", type: "text" },
+      { name: "body_hi", label: "Body — Hindi", type: "lines", help: "One paragraph per line." },
+      { name: "body_en", label: "Body — English", type: "lines", help: "One paragraph per line." },
+      { name: "image", label: "Image path", type: "text", placeholder: "/images/example.webp" },
+      { name: "image_alt_hi", label: "Image alt — Hindi", type: "text" },
+      { name: "image_alt_en", label: "Image alt — English", type: "text" },
+      { name: "image_caption_hi", label: "Image caption — Hindi", type: "text" },
+      { name: "image_caption_en", label: "Image caption — English", type: "text" },
+      { name: "sort_order", label: "Sort order", type: "number", help: "Lower numbers appear first." },
+      { name: "published", label: "Published", type: "boolean" },
+    ],
+    supportsCreate: true,
+    supportsDelete: true,
+  },
+  {
+    key: "contact_messages",
+    table: "contact_messages",
+    label: "Contact Messages",
+    singular: "Contact message",
+    description:
+      "Messages submitted through the public contact form. Update status as you review them.",
+    listFields: [
+      { name: "name", label: "Name" },
+      { name: "subject", label: "Subject" },
+      { name: "email", label: "Email" },
+      { name: "status", label: "Status" },
+    ],
+    fields: [
+      { name: "name", label: "Name", type: "text", readOnly: true },
+      { name: "email", label: "Email", type: "email", readOnly: true },
+      { name: "phone", label: "Phone", type: "text", readOnly: true },
+      { name: "subject", label: "Subject", type: "text", readOnly: true },
+      { name: "message", label: "Message", type: "textarea", readOnly: true, wide: true },
+      { name: "language", label: "Language", type: "text", readOnly: true },
+      {
+        name: "status",
+        label: "Status",
+        type: "select",
+        options: [
+          { value: "new", label: "New" },
+          { value: "read", label: "Read" },
+          { value: "archived", label: "Archived" },
+        ],
+      },
+    ],
+    supportsCreate: false,
+    supportsDelete: false,
+  },
+  {
+    key: "donation_inquiries",
+    table: "donation_inquiries",
+    label: "Donation Inquiries",
+    singular: "Donation inquiry",
+    description:
+      "Seva and donation enquiries submitted through the Donate page. Update status as you review them.",
+    listFields: [
+      { name: "name", label: "Name" },
+      { name: "purpose", label: "Purpose" },
+      { name: "email", label: "Email" },
+      { name: "status", label: "Status" },
+    ],
+    fields: [
+      { name: "name", label: "Name", type: "text", readOnly: true },
+      { name: "email", label: "Email", type: "email", readOnly: true },
+      { name: "phone", label: "Phone", type: "text", readOnly: true },
+      { name: "purpose", label: "Purpose", type: "text", readOnly: true },
+      { name: "message", label: "Message", type: "textarea", readOnly: true, wide: true },
+      { name: "language", label: "Language", type: "text", readOnly: true },
+      {
+        name: "status",
+        label: "Status",
+        type: "select",
+        options: [
+          { value: "new", label: "New" },
+          { value: "read", label: "Read" },
+          { value: "archived", label: "Archived" },
+        ],
+      },
+    ],
+    supportsCreate: false,
+    supportsDelete: false,
   },
 ];
 

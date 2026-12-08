@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { Resend } from "resend";
 import { createClient } from "@supabase/supabase-js";
 
-import { settings } from "@/lib/site";
+import { createResendClient, getResendConfig } from "@/lib/resend";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -96,11 +95,7 @@ export async function POST(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
     process.env.SUPABASE_URL?.trim();
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  const resendKey = process.env.RESEND_API_KEY?.trim();
-  const toEmail = process.env.CONTACT_TO_EMAIL?.trim() || settings.email;
-  const fromEmail =
-    process.env.CONTACT_FROM_EMAIL?.trim() ||
-    "Maharshi Mangal Giri Ashram <onboarding@resend.dev>";
+  const { apiKey: resendKey, toEmail, fromEmail } = getResendConfig();
 
   const canStore = Boolean(supabaseUrl && supabaseServiceKey);
   const canEmail = Boolean(resendKey && toEmail && fromEmail);
@@ -148,7 +143,10 @@ export async function POST(request: NextRequest) {
 
   if (canEmail) {
     try {
-      const resend = new Resend(resendKey);
+      const resend = createResendClient(resendKey);
+      if (!resend) {
+        throw new Error("Resend client unavailable");
+      }
       const safe = {
         name: escapeHtml(data.name),
         email: escapeHtml(data.email),
