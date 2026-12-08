@@ -638,3 +638,24 @@ grant select, update on public.contact_messages to authenticated;
 revoke all on public.donation_inquiries from anon;
 revoke all on public.donation_inquiries from authenticated;
 grant select, update on public.donation_inquiries to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- Image uploads (Supabase Storage)
+-- ----------------------------------------------------------------------------
+-- The admin panel lets administrators upload photos instead of typing image
+-- URLs. Uploads go to a Supabase Storage bucket via /api/admin/upload-image,
+-- which is protected by admin authentication and uses SUPABASE_SERVICE_ROLE_KEY
+-- (server only).
+--
+-- Setup (once, in Supabase Dashboard -> Storage):
+--   1. Create a public bucket named: ashram-images
+--   2. Make the bucket public so uploaded images have a public URL.
+--   3. Add a storage policy allowing authenticated users to insert objects:
+--        create policy "authenticated users can upload"
+--          on storage.objects for insert
+--          to authenticated
+--          with check (bucket_id = 'ashram-images');
+--   4. Add SUPABASE_SERVICE_ROLE_KEY to .env.local (server environment only,
+--      never expose it to the browser).
+--
+-- Uploaded files are stored under: ashram-images/uploads/<filename>

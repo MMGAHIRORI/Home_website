@@ -1172,6 +1172,103 @@ function RecordForm({
   );
 }
 
+function ImageUploadFieldControl({
+  field,
+  value,
+  onChange,
+}: {
+  field: AdminField;
+  value: string | boolean;
+  onChange: (value: string | boolean) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+
+  const currentUrl = String(value ?? "");
+  const hasImage = currentUrl.length > 0;
+
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Please select a valid image file.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image must be smaller than 5 MB.");
+      return;
+    }
+    setError("");
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await fetch("/api/admin/upload-image", {
+        method: "POST",
+        body: formData,
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Upload failed.");
+      onChange(result.url);
+      event.target.value = "";
+    } catch (cause) {
+      setError(formatError(cause));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleClear = () => {
+    onChange("");
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      {hasImage && (
+        <div className="relative inline-block">
+          <img
+            src={currentUrl}
+            alt={String(field.label)}
+            width={200}
+            height={150}
+            loading="lazy"
+            decoding="async"
+            className="rounded-lg border border-line object-cover"
+            style={{ objectFit: "cover" }}
+          />
+          <button
+            type="button"
+            onClick={handleClear}
+            aria-label="Remove image"
+            className="absolute -top-2 -right-2 h-5 w-5 rounded-full border border-line bg-cream text-[9px] text-muted transition-colors hover:bg-maroon hover:text-cream"
+          >
+            <X className="h-2.5 w-2.5" strokeWidth={1.7} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      <div>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/avif"
+          disabled={uploading}
+          onChange={handleFileSelect}
+          className="block w-full text-sm text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-gold/20 file:text-gold-dark hover:file:bg-gold/40 disabled:file:opacity-50"
+        />
+      </div>
+      {uploading && (
+        <p className="flex items-center gap-2 text-[10px] text-gold-dark">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.6} aria-hidden="true" />
+          Uploading…
+        </p>
+      )}
+      {error && <p className="mt-1 text-[10px] leading-4 text-maroon">{error}</p>}
+      {field.help && (
+        <span className="mt-1.5 block text-[9px] leading-4 text-muted/60">{field.help}</span>
+      )}
+    </div>
+  );
+}
+
 function FieldControl({
   field,
   value,
@@ -1213,7 +1310,9 @@ function FieldControl({
         {field.required && <span className="text-saffron-deep">*</span>}
       </span>
 
-      {field.type === "textarea" || field.type === "lines" ? (
+      {field.type === "image" ? (
+        <ImageUploadFieldControl field={field} value={value} onChange={onChange} />
+      ) : field.type === "textarea" || field.type === "lines" ? (
         <textarea
           value={String(value ?? "")}
           readOnly={field.readOnly}
@@ -1256,7 +1355,7 @@ function FieldControl({
         />
       )}
 
-      {field.help && (
+      {field.type !== "image" && field.help && (
         <span className="mt-1.5 block text-[9px] leading-4 text-muted/60">{field.help}</span>
       )}
     </label>
