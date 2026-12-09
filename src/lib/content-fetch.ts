@@ -178,6 +178,7 @@ export async function getHomePage(lang: Lang) {
     const newsSection = rowsBySection.news;
     const sevaSection = rowsBySection.seva;
     const contact = rowsBySection.contact;
+    const liveKathaSection = rowsBySection.live_katha;
 
     return {
       ...homePage,
@@ -268,6 +269,34 @@ export async function getHomePage(lang: Lang) {
         description:
           pair(contact?.subtitle_hi, contact?.subtitle_en) ??
           homePage.contact.description,
+      },
+      liveKatha: {
+        ...homePage.liveKatha,
+        isLive:
+          liveKathaSection?.is_live === true &&
+          liveKathaSection?.published === true,
+        eyebrow:
+          pair(liveKathaSection?.subtitle_hi, liveKathaSection?.subtitle_en) ??
+          homePage.liveKatha.eyebrow,
+        title:
+          pair(liveKathaSection?.title_hi, liveKathaSection?.title_en) ??
+          homePage.liveKatha.title,
+        description:
+          joinedLines(liveKathaSection?.body_hi, liveKathaSection?.body_en) ??
+          homePage.liveKatha.description,
+        image: safeImage(liveKathaSection?.image),
+        imageAlt:
+          pair(
+            liveKathaSection?.image_alt_hi,
+            liveKathaSection?.image_alt_en,
+          ) ?? homePage.liveKatha.imageAlt,
+        ctaLabel:
+          pair(liveKathaSection?.cta_label_hi, liveKathaSection?.cta_label_en) ??
+          homePage.liveKatha.ctaLabel,
+        ctaHref:
+          clean(liveKathaSection?.cta_href_hi) ||
+          clean(liveKathaSection?.cta_href_en) ||
+          homePage.liveKatha.ctaHref,
       },
     };
   } catch {

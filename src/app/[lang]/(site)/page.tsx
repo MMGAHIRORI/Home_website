@@ -8,6 +8,7 @@ import {
   Flame,
   HeartHandshake,
   MapPin,
+  Play,
   Quote,
 } from "lucide-react";
 
@@ -267,6 +268,67 @@ export default async function HomePage({
           </div>
         </div>
       </section>
+
+      {/* ============ LIVE KATHA ============ */}
+      {homePageData.liveKatha.isLive && (
+        <section
+          className="relative overflow-hidden border-b border-line/80 bg-cream py-16 sm:py-24"
+          id="live-katha"
+        >
+          <div className="container-shell relative">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.16em] text-saffron-deep">
+                  <Play className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
+                  {homePageData.liveKatha.eyebrow[lang]}
+                </span>
+                <h2 className="mt-4 font-heading text-2xl font-semibold leading-tight text-maroon sm:text-3xl">
+                  {homePageData.liveKatha.title[lang]}
+                </h2>
+                <p className="mt-3 max-w-2xl text-[13px] leading-7 text-muted">
+                  {homePageData.liveKatha.description[lang]}
+                </p>
+              </div>
+              {homePageData.liveKatha.image && (
+                <div className="relative h-48 w-64 shrink-0 rounded-2xl overflow-hidden border border-gold/30 shadow-soft sm:h-64 sm:w-80">
+                  <Image
+                    src={homePageData.liveKatha.image}
+                    alt={homePageData.liveKatha.imageAlt?.[lang] ?? homePageData.liveKatha.title[lang]}
+                    fill
+                    sizes="(max-width: 640px) 85vw, 20rem"
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 bg-maroon-deep/40" />
+                </div>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {homePageData.liveKatha.ctaHref && (
+                <ButtonLink
+                  href={
+                    /^https?:\/\//i.test(homePageData.liveKatha.ctaHref)
+                      ? homePageData.liveKatha.ctaHref
+                      : localizedPath(lang, homePageData.liveKatha.ctaHref)
+                  }
+                  external={/^https?:\/\//i.test(homePageData.liveKatha.ctaHref)}
+                  variant="gold"
+                  size="lg"
+                >
+                  {homePageData.liveKatha.ctaLabel[lang]}
+                </ButtonLink>
+              )}
+              <ButtonLink
+                href={localizedPath(lang, "/contact")}
+                variant="secondary"
+                size="lg"
+                showArrow={false}
+              >
+                {lang === "hi" ? "संपर्क करें" : "Contact us"}
+              </ButtonLink>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ============ LEADERSHIP ============ */}
       <section className="relative overflow-hidden bg-maroon-deep py-16 text-cream sm:py-24">

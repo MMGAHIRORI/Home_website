@@ -364,7 +364,10 @@ create table if not exists public.homepage_content (
   cta_href_hi text,
   cta_href_en text,
   image text,
+  image_alt_hi text,
+  image_alt_en text,
   published boolean not null default false,
+  is_live boolean not null default false,
   sort_order integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -659,3 +662,11 @@ grant select, update on public.donation_inquiries to authenticated;
 --      never expose it to the browser).
 --
 -- Uploaded files are stored under: ashram-images/uploads/<filename>
+
+-- ----------------------------------------------------------------------------
+-- Homepage content: live katha section support (additive migration)
+-- ----------------------------------------------------------------------------
+alter table public.homepage_content
+  add column if not exists is_live boolean not null default false,
+  add column if not exists image_alt_hi text,
+  add column if not exists image_alt_en text;

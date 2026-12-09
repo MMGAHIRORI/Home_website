@@ -207,6 +207,28 @@ export const homePage = {
       en: "Use directions to search for the Ashram on Google Maps. Please confirm the exact location with the Ashram.",
     } satisfies Text,
   },
+  liveKatha: {
+    isLive: false,
+    eyebrow: {
+      hi: "लाइव कथा",
+      en: "Live Katha",
+    } satisfies Text,
+    title: {
+      hi: "शिवपुराण कथा — लाइव प्रसारण",
+      en: "Shivpuran Katha — Live Broadcast",
+    } satisfies Text,
+    description: {
+      hi: "लाइव कथा प्रसारण का समय आश्रम द्वारा घोषित किया जाएगा। कृपया इस पेज पर वापस जाँचें।",
+      en: "The live katha broadcast schedule will be announced by the Ashram. Please check this page again.",
+    } satisfies Text,
+    image: undefined,
+    imageAlt: {
+      hi: "लाइव कथा प्रसारण",
+      en: "Live katha broadcast",
+    } satisfies Text,
+    ctaLabel: { hi: "कथा देखें", en: "Watch Katha" } satisfies Text,
+    ctaHref: "/contact",
+  },
 };
 
 export const aboutPage = {
