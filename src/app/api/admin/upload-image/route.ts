@@ -1,15 +1,23 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
 import { getAdminAuthState } from "@/lib/admin/auth";
+import {
+  detectImageMime,
+  findExistingUpload,
+  isAllowedImageMime,
+  MAX_UPLOAD_BYTES,
+  UPLOAD_BUCKET,
+  uploadObjectPath,
+} from "@/lib/admin/uploads";
+import { createIpRateLimiter } from "@/lib/rate-limit";
 import { isSupabaseConfigured, supabaseUrl } from "@/lib/supabase/env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const BUCKET = "ashram-images";
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+const uploadLimiter = createIpRateLimiter(60 * 60 * 1000, 40);
 
 export async function POST(request: Request) {
   const auth = await getAdminAuthState();
@@ -24,6 +32,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
+  const rateKey = `user:${auth.user.id}`;
+  if (uploadLimiter(rateKey)) {
+    return NextResponse.json(
+      { error: "Too many uploads. Please try again later." },
+      { status: 429 },
+    );
+  }
+
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!serviceRoleKey) {
     return NextResponse.json(
@@ -33,50 +49,91 @@ export async function POST(request: Request) {
   }
 
   const formData = await request.formData();
-  const file = formData.get("file") as File | null;
-  if (!file) {
+  const file = formData.get("file");
+  if (!(file instanceof File)) {
     return NextResponse.json({ error: "No file provided." }, { status: 400 });
   }
-  if (!ALLOWED_TYPES.includes(file.type)) {
+  if (!isAllowedImageMime(file.type)) {
     return NextResponse.json(
       { error: "Only JPEG, PNG, WebP and AVIF images are allowed." },
       { status: 400 },
     );
   }
-  if (file.size > MAX_FILE_SIZE) {
-    return NextResponse.json({ error: "Image must be smaller than 5 MB." }, { status: 400 });
+  if (file.size <= 0) {
+    return NextResponse.json({ error: "The image file is empty." }, { status: 400 });
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return NextResponse.json(
+      { error: "Image must be smaller than 5 MB." },
+      { status: 400 },
+    );
   }
 
-  const arrayBuffer = await file.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const detected = detectImageMime(buffer);
 
-  const originalName = file.name;
-  const ext = originalName.includes(".")
-    ? originalName.slice(originalName.lastIndexOf("."))
-    : ".jpg";
-  const baseName = originalName
-    .slice(0, originalName.lastIndexOf(".") || originalName.length)
-    .replace(/[^a-zA-Z0-9-_]/g, "-")
-    .slice(0, 60);
-  const path = `uploads/${Date.now()}-${baseName}-${crypto.randomUUID()}${ext}`;
+  if (!detected) {
+    return NextResponse.json(
+      {
+        error:
+          "The file content does not match a supported JPEG, PNG, WebP or AVIF image.",
+      },
+      { status: 400 },
+    );
+  }
+
+  const hash = createHash("sha256").update(buffer).digest("hex");
+  const path = uploadObjectPath(hash, detected);
 
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false },
   });
 
+  const existing = await findExistingUpload(supabase, hash, detected);
+  if (existing) {
+    return NextResponse.json({
+      ok: true,
+      duplicate: true,
+      hash,
+      ...existing,
+    });
+  }
+
   const { error: uploadError } = await supabase.storage
-    .from(BUCKET)
+    .from(UPLOAD_BUCKET)
     .upload(path, buffer, {
-      contentType: file.type,
-      cacheControl: "3600",
+      contentType: detected,
+      cacheControl: "31536000",
       upsert: false,
     });
 
   if (uploadError) {
+    // A concurrent upload of identical bytes may win the race, and the storage
+    // listing used above is only a best-effort pre-check. The path is derived
+    // from the content hash, so if this object already exists it is the same
+    // bytes and can be reused safely.
+    const message = uploadError.message.toLowerCase();
+    if (message.includes("already exists") || message.includes("duplicate")) {
+      const { data } = supabase.storage.from(UPLOAD_BUCKET).getPublicUrl(path);
+      return NextResponse.json({
+        ok: true,
+        duplicate: true,
+        hash,
+        url: data.publicUrl,
+        path,
+      });
+    }
+
     return NextResponse.json({ error: uploadError.message }, { status: 500 });
   }
 
-  const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
+  const { data } = supabase.storage.from(UPLOAD_BUCKET).getPublicUrl(path);
 
-  return NextResponse.json({ ok: true, url: data.publicUrl, path });
+  return NextResponse.json({
+    ok: true,
+    duplicate: false,
+    hash,
+    url: data.publicUrl,
+    path,
+  });
 }

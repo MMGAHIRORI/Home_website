@@ -16,6 +16,7 @@ function readStore(seed: AdminSeed): AdminSeed {
       gallery: Array.isArray(parsed.gallery) ? (parsed.gallery as AdminRow[]) : seed.gallery,
       settings: Array.isArray(parsed.settings) ? (parsed.settings as AdminRow[]) : seed.settings,
       homepage: Array.isArray(parsed.homepage) ? (parsed.homepage as AdminRow[]) : seed.homepage,
+      live_streams: Array.isArray(parsed.live_streams) ? (parsed.live_streams as AdminRow[]) : seed.live_streams,
       mahant_profiles: Array.isArray(parsed.mahant_profiles) ? (parsed.mahant_profiles as AdminRow[]) : seed.mahant_profiles,
       temples: Array.isArray(parsed.temples) ? (parsed.temples as AdminRow[]) : seed.temples,
       donations: Array.isArray(parsed.donations) ? (parsed.donations as AdminRow[]) : seed.donations,
@@ -40,6 +41,7 @@ function seedKeyToCollection(key: string): keyof AdminSeed | null {
     key === "gallery" ||
     key === "settings" ||
     key === "homepage" ||
+    key === "live_streams" ||
     key === "mahant_profiles" ||
     key === "temples" ||
     key === "donations" ||

@@ -670,3 +670,469 @@ alter table public.homepage_content
   add column if not exists is_live boolean not null default false,
   add column if not exists image_alt_hi text,
   add column if not exists image_alt_en text;
+
+-- ============================================================================
+-- SECURITY HARDENING: roles, record ownership and login throttling
+-- ============================================================================
+-- Run this section (or the whole file) after upgrading. It is idempotent.
+--
+-- Roles
+--   owner / admin : full content and settings management.
+--   editor        : may create records and edit or delete only records they
+--                   created. Editors cannot change site settings or enquiry
+--                   records.
+--
+-- Existing administrators are given the 'admin' role by default so the
+-- upgrade never locks anybody out. To demote an account to editor:
+--   update public.admin_users set role = 'editor' where email = '<email>';
+-- ============================================================================
+
+alter table public.admin_users
+  add column if not exists role text not null default 'admin';
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'admin_users_role_check'
+      and conrelid = 'public.admin_users'::regclass
+  ) then
+    alter table public.admin_users
+      add constraint admin_users_role_check
+      check (role in ('owner', 'admin', 'editor'));
+  end if;
+end $$;
+
+create or replace function public.can_manage_all()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.admin_users
+    where user_id = auth.uid()
+      and role in ('owner', 'admin')
+  );
+$$;
+
+create or replace function public.can_manage_settings()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.admin_users
+    where user_id = auth.uid()
+      and role in ('owner', 'admin')
+  );
+$$;
+
+revoke all on function public.can_manage_all() from public;
+revoke all on function public.can_manage_settings() from public;
+grant execute on function public.can_manage_all() to authenticated;
+grant execute on function public.can_manage_settings() to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- Record ownership
+-- ----------------------------------------------------------------------------
+create or replace function public.set_created_by()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if tg_op = 'INSERT' then
+    -- Authenticated clients can only create records for themselves. The
+    -- service role (auth.uid() is null) keeps any explicit value.
+    if auth.uid() is not null then
+      new.created_by := auth.uid();
+    end if;
+  elsif tg_op = 'UPDATE' then
+    -- Ownership can never be reassigned through the public API.
+    new.created_by := old.created_by;
+  end if;
+  return new;
+end;
+$$;
+
+do $$
+declare
+  table_name text;
+begin
+  foreach table_name in array array[
+    'events',
+    'news',
+    'gallery_items',
+    'homepage_content',
+    'mahant_profiles',
+    'temples',
+    'donations',
+    'about_content',
+    'live_streams'
+  ]
+  loop
+    if to_regclass(format('public.%I', table_name)) is not null then
+      execute format(
+        'alter table public.%I add column if not exists created_by uuid references auth.users (id) on delete set null',
+        table_name
+      );
+      execute format(
+        'drop trigger if exists %I on public.%I',
+        table_name || '_set_created_by',
+        table_name
+      );
+      execute format(
+        'create trigger %I before insert or update on public.%I for each row execute function public.set_created_by()',
+        table_name || '_set_created_by',
+        table_name
+      );
+    end if;
+  end loop;
+end $$;
+
+-- Replace the old "any administrator can do anything" policies with explicit
+-- ownership-aware policies for every editable content table.
+drop policy if exists "events admin manage" on public.events;
+drop policy if exists "news admin manage" on public.news;
+drop policy if exists "gallery admin manage" on public.gallery_items;
+drop policy if exists "homepage admin manage" on public.homepage_content;
+drop policy if exists "mahant_profiles admin manage" on public.mahant_profiles;
+drop policy if exists "temples admin manage" on public.temples;
+drop policy if exists "donations admin manage" on public.donations;
+drop policy if exists "about_content admin manage" on public.about_content;
+
+do $$
+declare
+  table_name text;
+begin
+  foreach table_name in array array[
+    'events',
+    'news',
+    'gallery_items',
+    'homepage_content',
+    'mahant_profiles',
+    'temples',
+    'donations',
+    'about_content'
+  ]
+  loop
+    execute format(
+      'drop policy if exists %I on public.%I',
+      table_name || ' admin read',
+      table_name
+    );
+    execute format(
+      'drop policy if exists %I on public.%I',
+      table_name || ' admin insert',
+      table_name
+    );
+    execute format(
+      'drop policy if exists %I on public.%I',
+      table_name || ' admin update',
+      table_name
+    );
+    execute format(
+      'drop policy if exists %I on public.%I',
+      table_name || ' admin delete',
+      table_name
+    );
+
+    execute format(
+      'create policy %I on public.%I for select to authenticated using (public.is_admin())',
+      table_name || ' admin read',
+      table_name
+    );
+    execute format(
+      'create policy %I on public.%I for insert to authenticated with check (public.is_admin())',
+      table_name || ' admin insert',
+      table_name
+    );
+    execute format(
+      'create policy %I on public.%I for update to authenticated using (public.is_admin() and (public.can_manage_all() or created_by = auth.uid())) with check (public.is_admin() and (public.can_manage_all() or created_by = auth.uid()))',
+      table_name || ' admin update',
+      table_name
+    );
+    execute format(
+      'create policy %I on public.%I for delete to authenticated using (public.is_admin() and (public.can_manage_all() or created_by = auth.uid()))',
+      table_name || ' admin delete',
+      table_name
+    );
+  end loop;
+end $$;
+
+-- Site settings are administrator-level only.
+drop policy if exists "settings admin manage" on public.site_settings;
+drop policy if exists "settings admin manage rbac" on public.site_settings;
+create policy "settings admin manage rbac"
+  on public.site_settings
+  for all
+  to authenticated
+  using (public.can_manage_settings())
+  with check (public.can_manage_settings());
+
+-- Enquiry review is administrator-level only. Editors do not need visitor
+-- contact details to manage their own content.
+drop policy if exists "contact messages admin read" on public.contact_messages;
+create policy "contact messages admin read"
+  on public.contact_messages
+  for select
+  to authenticated
+  using (public.can_manage_all());
+
+drop policy if exists "contact messages admin update" on public.contact_messages;
+create policy "contact messages admin update"
+  on public.contact_messages
+  for update
+  to authenticated
+  using (public.can_manage_all())
+  with check (public.can_manage_all());
+
+drop policy if exists "donation inquiries admin read" on public.donation_inquiries;
+create policy "donation inquiries admin read"
+  on public.donation_inquiries
+  for select
+  to authenticated
+  using (public.can_manage_all());
+
+drop policy if exists "donation inquiries admin update" on public.donation_inquiries;
+create policy "donation inquiries admin update"
+  on public.donation_inquiries
+  for update
+  to authenticated
+  using (public.can_manage_all())
+  with check (public.can_manage_all());
+
+-- ----------------------------------------------------------------------------
+-- Live Katha sessions
+-- ----------------------------------------------------------------------------
+create table if not exists public.live_streams (
+  id uuid primary key default gen_random_uuid(),
+  title_hi text not null,
+  title_en text not null,
+  speaker_hi text not null default '',
+  speaker_en text not null default '',
+  description_hi text[] not null default '{}'::text[],
+  description_en text[] not null default '{}'::text[],
+  platform text not null default 'youtube'
+    check (platform in ('youtube', 'facebook', 'external')),
+  stream_url text not null default ''
+    check (stream_url = '' or stream_url ~* '^https://'),
+  stream_id text not null default '',
+  thumbnail_url text
+    check (thumbnail_url is null or thumbnail_url = '' or thumbnail_url ~* '^(https://|/)'),
+  status text not null default 'scheduled'
+    check (status in ('scheduled', 'live', 'ended')),
+  scheduled_at timestamptz,
+  recording_url text not null default ''
+    check (recording_url = '' or recording_url ~* '^https://'),
+  published boolean not null default false,
+  sort_order integer not null default 0,
+  created_by uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists live_streams_public_idx
+  on public.live_streams (published, status, scheduled_at desc);
+
+alter table public.live_streams enable row level security;
+
+drop policy if exists "live_streams public read published" on public.live_streams;
+create policy "live_streams public read published"
+  on public.live_streams
+  for select
+  to anon, authenticated
+  using (published = true);
+
+drop policy if exists "live_streams admin read" on public.live_streams;
+create policy "live_streams admin read"
+  on public.live_streams
+  for select
+  to authenticated
+  using (public.is_admin());
+
+drop policy if exists "live_streams admin insert" on public.live_streams;
+create policy "live_streams admin insert"
+  on public.live_streams
+  for insert
+  to authenticated
+  with check (public.is_admin());
+
+drop policy if exists "live_streams admin update" on public.live_streams;
+create policy "live_streams admin update"
+  on public.live_streams
+  for update
+  to authenticated
+  using (public.is_admin() and (public.can_manage_all() or created_by = auth.uid()))
+  with check (public.is_admin() and (public.can_manage_all() or created_by = auth.uid()));
+
+drop policy if exists "live_streams admin delete" on public.live_streams;
+create policy "live_streams admin delete"
+  on public.live_streams
+  for delete
+  to authenticated
+  using (public.is_admin() and (public.can_manage_all() or created_by = auth.uid()));
+
+drop trigger if exists live_streams_set_updated_at on public.live_streams;
+create trigger live_streams_set_updated_at
+  before update on public.live_streams
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists live_streams_set_created_by on public.live_streams;
+create trigger live_streams_set_created_by
+  before insert or update on public.live_streams
+  for each row execute function public.set_created_by();
+
+grant select on public.live_streams to anon, authenticated;
+grant insert, update, delete on public.live_streams to authenticated;
+
+-- Extra server-side guards for rows written directly through the API. They
+-- are added as NOT VALID so a partially migrated project keeps working; new
+-- and updated rows are still checked.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'live_streams_youtube_host_check'
+      and conrelid = 'public.live_streams'::regclass
+  ) then
+    alter table public.live_streams
+      add constraint live_streams_youtube_host_check
+      check (
+        platform <> 'youtube'
+        or stream_url = ''
+        or stream_url ~* '^https://([a-z0-9-]+\.)*(youtube\.com|youtu\.be|youtube-nocookie\.com)/'
+      ) not valid;
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'live_streams_published_schedule_check'
+      and conrelid = 'public.live_streams'::regclass
+  ) then
+    alter table public.live_streams
+      add constraint live_streams_published_schedule_check
+      check (published = false or status <> 'scheduled' or scheduled_at is not null)
+      not valid;
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'live_streams_public_url_check'
+      and conrelid = 'public.live_streams'::regclass
+  ) then
+    alter table public.live_streams
+      add constraint live_streams_public_url_check
+      check (
+        (stream_url = '' or stream_url !~* '[?&](key|secret|token|signature|password|passphrase|auth|stream_key|streamkey)=')
+        and
+        (recording_url = '' or recording_url !~* '[?&](key|secret|token|signature|password|passphrase|auth|stream_key|streamkey)=')
+      ) not valid;
+  end if;
+end $$;
+
+-- ----------------------------------------------------------------------------
+-- Social feed configuration
+-- ----------------------------------------------------------------------------
+alter table public.site_settings
+  add column if not exists youtube_channel_id text not null default '',
+  add column if not exists social_section_enabled boolean not null default true;
+
+-- Refuse javascript:, data: or other non-HTTPS external links in the public
+-- settings row. Existing invalid values are cleared first so the constraint
+-- can be validated safely.
+update public.site_settings
+  set youtube_url = case when youtube_url ~* '^https://' then youtube_url else '' end,
+      facebook_url = case when facebook_url ~* '^https://' then facebook_url else '' end,
+      instagram_url = case when instagram_url ~* '^https://' then instagram_url else '' end
+  where youtube_url !~* '^https://'
+     or facebook_url !~* '^https://'
+     or instagram_url !~* '^https://';
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'site_settings_social_https_check'
+      and conrelid = 'public.site_settings'::regclass
+  ) then
+    alter table public.site_settings
+      add constraint site_settings_social_https_check
+      check (
+        (youtube_url = '' or youtube_url ~* '^https://') and
+        (facebook_url = '' or facebook_url ~* '^https://') and
+        (instagram_url = '' or instagram_url ~* '^https://') and
+        (whatsapp_href = '' or whatsapp_href ~* '^https://')
+      ) not valid;
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'site_settings_youtube_channel_check'
+      and conrelid = 'public.site_settings'::regclass
+  ) then
+    alter table public.site_settings
+      add constraint site_settings_youtube_channel_check
+      check (youtube_channel_id = '' or youtube_channel_id ~ '^UC[A-Za-z0-9_-]{22}$')
+      not valid;
+  end if;
+end $$;
+
+-- ----------------------------------------------------------------------------
+-- Persistent login throttling (server-only)
+-- ----------------------------------------------------------------------------
+create table if not exists public.login_attempts (
+  key text primary key,
+  attempts integer not null default 0,
+  reset_at timestamptz not null,
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists login_attempts_reset_idx
+  on public.login_attempts (reset_at);
+
+alter table public.login_attempts enable row level security;
+revoke all on public.login_attempts from anon, authenticated;
+
+create or replace function public.register_login_failure(
+  p_key text,
+  p_window_seconds integer default 900
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_key is null or length(p_key) = 0 or length(p_key) > 200 then
+    return;
+  end if;
+
+  if p_window_seconds is null or p_window_seconds < 60 or p_window_seconds > 86400 then
+    p_window_seconds := 900;
+  end if;
+
+  insert into public.login_attempts (key, attempts, reset_at, updated_at)
+  values (p_key, 1, now() + make_interval(secs => p_window_seconds), now())
+  on conflict (key) do update
+    set attempts = case
+          when public.login_attempts.reset_at <= now() then 1
+          else public.login_attempts.attempts + 1
+        end,
+        reset_at = case
+          when public.login_attempts.reset_at <= now() then excluded.reset_at
+          else public.login_attempts.reset_at
+        end,
+        updated_at = now();
+end;
+$$;
+
+revoke all on function public.register_login_failure(text, integer) from public;
+grant execute on function public.register_login_failure(text, integer) to service_role;

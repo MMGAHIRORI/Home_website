@@ -15,6 +15,7 @@ import { AshramContactCard } from "@/components/AshramContactCard";
 import { EventCard } from "@/components/EventCard";
 import { JsonLd } from "@/components/JsonLd";
 import { PageHero } from "@/components/PageHero";
+import { ShareButtons } from "@/components/ShareButtons";
 import { VisitCta } from "@/components/VisitCta";
 import { events } from "@/content/events";
 import { getEvents } from "@/lib/content-fetch";
@@ -126,6 +127,14 @@ export default async function EventDetailPage({
               {event.description[lang].map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
+            </div>
+
+            <div className="mt-7 border-y border-line py-4">
+              <ShareButtons
+                lang={lang}
+                url={`${siteUrl}/${lang}/events/${event.slug}`}
+                title={event.title[lang]}
+              />
             </div>
 
             {event.image && (

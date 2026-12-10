@@ -9,6 +9,14 @@ import type {
   SiteSettings,
 } from "@/lib/types";
 import {
+  type LiveKathaData,
+  type LiveKathaEntry,
+  type LivePlatform,
+  type LiveStatus,
+  isPublicStreamUrl,
+  isSafeHttpsUrl,
+} from "@/lib/live-stream";
+import {
   createSupabaseServerClient,
   isSupabaseConfigured,
 } from "@/lib/supabase-server";
@@ -38,10 +46,20 @@ function clean(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/**
+ * Accept only public HTTPS URLs when reading CMS settings. Constraints also
+ * enforce this in the database, but old rows must never become a javascript:
+ * link or an unsafe iframe source on the public site.
+ */
+function safeHttps(value: unknown): string {
+  const raw = clean(value);
+  return raw && isSafeHttpsUrl(raw) ? raw : "";
+}
+
 function safeImage(value: unknown): string | undefined {
   const raw = clean(value);
   if (!raw) return undefined;
-  if (/^https?:\/\//i.test(raw) || raw.startsWith("/")) return raw;
+  if (/^https:\/\//i.test(raw) || raw.startsWith("/")) return raw;
   if (/^(images|brand)\//i.test(raw)) return `/${raw}`;
   return undefined;
 }
@@ -110,8 +128,16 @@ export async function getSiteSettings(lang: Lang): Promise<SiteSettings> {
       clean(data.phone_href) ||
       (digits ? `+${digits}` : settings.phoneHref);
     const whatsappHref =
-      clean(data.whatsapp_href) ||
+      safeHttps(data.whatsapp_href) ||
       (digits ? `https://wa.me/${digits}` : settings.whatsappHref);
+    const youtubeChannelId =
+      clean(data.youtube_channel_id) || settings.youtubeChannelId;
+    const youtubeUrl =
+      safeHttps(data.youtube_url) ||
+      settings.socials.youtube ||
+      (youtubeChannelId
+        ? `https://www.youtube.com/channel/${youtubeChannelId}`
+        : "");
 
     return {
       phone,
@@ -122,17 +148,200 @@ export async function getSiteSettings(lang: Lang): Promise<SiteSettings> {
       locationLine:
         pair(data.location_line_hi, data.location_line_en) ?? settings.locationLine,
       mapQuery: clean(data.map_query) || settings.mapQuery,
-      mapEmbedUrl: clean(data.map_embed_url) || settings.mapEmbedUrl,
+      mapEmbedUrl: safeHttps(data.map_embed_url) || settings.mapEmbedUrl,
+      youtubeChannelId,
+      socialSectionEnabled: data.social_section_enabled !== false,
       socials: {
         ...settings.socials,
-        youtube: clean(data.youtube_url) || settings.socials.youtube,
-        facebook: clean(data.facebook_url) || settings.socials.facebook,
-        instagram: clean(data.instagram_url) || settings.socials.instagram,
+        youtube: youtubeUrl,
+        facebook: safeHttps(data.facebook_url) || settings.socials.facebook,
+        instagram: safeHttps(data.instagram_url) || settings.socials.instagram,
         whatsapp: whatsappHref,
       },
     };
   } catch {
     return settings;
+  }
+}
+
+/**
+ * Fetch published live-katha sessions.
+ *
+ * Administrators explicitly set each session's status, so the public page never
+ * has to guess from free-text fields. Invalid or incomplete rows are skipped
+ * rather than shown as broken players.
+ */
+export async function getLiveKathaData(): Promise<LiveKathaData> {
+  const empty: LiveKathaData = {
+    entries: [],
+    live: null,
+    upcoming: [],
+    previous: [],
+    featured: null,
+  };
+
+  if (!isSupabaseConfigured) return empty;
+
+  const supabase = createSupabaseServerClient();
+  if (!supabase) return empty;
+
+  try {
+    const { data, error } = await supabase
+      .from("live_streams")
+      .select("*")
+      .eq("published", true)
+      .order("sort_order", { ascending: true })
+      .order("scheduled_at", { ascending: false, nullsFirst: false });
+
+    if (error || !data) return empty;
+
+    const entries = data
+      .map((row: Record<string, unknown>): LiveKathaEntry | null => {
+        const title = pair(row.title_hi, row.title_en);
+        if (!title) return null;
+
+        const platform: LivePlatform =
+          row.platform === "facebook" || row.platform === "external"
+            ? row.platform
+            : "youtube";
+
+        const scheduledAt = clean(row.scheduled_at);
+        const rawStreamUrl = clean(row.stream_url);
+        const streamUrl = isPublicStreamUrl(rawStreamUrl) ? rawStreamUrl : "";
+        let status: LiveStatus =
+          row.status === "live" || row.status === "ended"
+            ? row.status
+            : "scheduled";
+
+        // A live badge without a playable public URL would be misleading.
+        if (status === "live" && !streamUrl) status = "scheduled";
+
+        const rawRecordingUrl = clean(row.recording_url);
+        const recordingUrl = isPublicStreamUrl(rawRecordingUrl)
+          ? rawRecordingUrl
+          : "";
+
+        return {
+          id: clean(row.id) || `${platform}-${streamUrl}`,
+          title,
+          speaker:
+            pair(row.speaker_hi, row.speaker_en) ?? { hi: "", en: "" },
+          description:
+            localizedLines(row.description_hi, row.description_en) ?? {
+              hi: [],
+              en: [],
+            },
+          platform,
+          streamUrl,
+          streamId: clean(row.stream_id),
+          thumbnailUrl: safeImage(row.thumbnail_url),
+          status,
+          scheduledAt:
+            scheduledAt && Number.isFinite(new Date(scheduledAt).getTime())
+              ? scheduledAt
+              : null,
+          recordingUrl,
+        };
+      })
+      .filter((entry): entry is LiveKathaEntry => entry !== null);
+
+    const bySchedule = (a: LiveKathaEntry, b: LiveKathaEntry) => {
+      const left = a.scheduledAt ? new Date(a.scheduledAt).getTime() : Infinity;
+      const right = b.scheduledAt ? new Date(b.scheduledAt).getTime() : Infinity;
+      return left - right;
+    };
+
+    const live = entries.find((entry) => entry.status === "live") ?? null;
+    const upcoming = entries
+      .filter((entry) => entry.status === "scheduled")
+      .sort(bySchedule)
+      .slice(0, 4);
+    const previous = entries
+      .filter((entry) => entry.status === "ended")
+      .sort((a, b) => bySchedule(b, a))
+      .slice(0, 6);
+
+    return {
+      entries,
+      live,
+      upcoming,
+      previous,
+      featured: live ?? upcoming[0] ?? previous[0] ?? null,
+    };
+  } catch {
+    return empty;
+  }
+}
+
+export interface YouTubeVideo {
+  id: string;
+  title: string;
+  url: string;
+  thumbnail: string;
+  publishedAt: string;
+}
+
+/**
+ * Optional latest-video feed. It only runs when both a channel ID and a
+ * server-only YouTube Data API key are configured, and it never invents or
+ * caches fake activity.
+ */
+export async function getYouTubeVideos(
+  channelId: string,
+): Promise<YouTubeVideo[]> {
+  const apiKey = process.env.YOUTUBE_API_KEY?.trim();
+  if (!apiKey || !/^UC[A-Za-z0-9_-]{22}$/.test(channelId)) return [];
+
+  try {
+    const params = new URLSearchParams({
+      part: "snippet",
+      channelId,
+      maxResults: "3",
+      order: "date",
+      type: "video",
+      key: apiKey,
+    });
+
+    const response = await fetch(
+      `https://www.googleapis.com/youtube/v3/search?${params.toString()}`,
+      { next: { revalidate: 3600 } },
+    );
+
+    if (!response.ok) return [];
+    const payload = (await response.json()) as {
+      items?: Array<{
+        id?: { videoId?: string };
+        snippet?: {
+          title?: string;
+          publishedAt?: string;
+          thumbnails?: Record<string, { url?: string }>;
+        };
+      }>;
+    };
+
+    return (payload.items ?? [])
+      .map((item): YouTubeVideo | null => {
+        const id = item.id?.videoId;
+        const title = item.snippet?.title?.trim();
+        if (!id || !title) return null;
+
+        const thumb =
+          item.snippet?.thumbnails?.high?.url ??
+          item.snippet?.thumbnails?.medium?.url ??
+          item.snippet?.thumbnails?.default?.url ??
+          "";
+
+        return {
+          id,
+          title,
+          url: `https://www.youtube.com/watch?v=${id}`,
+          thumbnail: isSafeHttpsUrl(thumb) ? thumb : "",
+          publishedAt: item.snippet?.publishedAt ?? "",
+        };
+      })
+      .filter((video): video is YouTubeVideo => video !== null);
+  } catch {
+    return [];
   }
 }
 

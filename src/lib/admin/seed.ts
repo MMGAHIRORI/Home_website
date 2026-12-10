@@ -13,6 +13,7 @@ export interface AdminSeed {
   gallery: AdminRow[];
   settings: AdminRow[];
   homepage: AdminRow[];
+  live_streams: AdminRow[];
   mahant_profiles: AdminRow[];
   temples: AdminRow[];
   donations: AdminRow[];
@@ -89,8 +90,11 @@ export function buildAdminSeed(): AdminSeed {
         youtube_url: settings.socials.youtube,
         facebook_url: settings.socials.facebook,
         instagram_url: settings.socials.instagram,
+        youtube_channel_id: settings.youtubeChannelId,
+        social_section_enabled: true,
       },
     ],
+    live_streams: [],
     homepage: [
       {
         id: "homepage-hero",

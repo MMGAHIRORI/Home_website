@@ -3,20 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import type { Session, SupabaseClient } from "@supabase/supabase-js";
+import type { Session } from "@supabase/supabase-js";
 import {
   AlertTriangle,
   ArrowLeft,
-  Eye,
-  EyeOff,
   Loader2,
-  LockKeyhole,
   LogOut,
   ShieldCheck,
 } from "lucide-react";
 
 import type { Lang } from "@/lib/types";
 import { ashram, localizedPath } from "@/lib/site";
+import type { AdminRole } from "@/lib/admin/auth";
 import { createLocalAdapter } from "@/lib/admin/local-adapter";
 import { createSupabaseAdapter } from "@/lib/admin/supabase-adapter";
 import type { AdminSeed } from "@/lib/admin/seed";
@@ -33,6 +31,8 @@ interface AdminAppProps {
   allowLocalPreview: boolean;
   serverAuthorized?: boolean;
   initialEmail?: string;
+  initialUserId?: string;
+  serverRole?: AdminRole;
 }
 
 function AdminTopbar({
@@ -89,140 +89,19 @@ function AdminTopbar({
   );
 }
 
-function AdminLogin({
-  lang,
-  supabase,
-  onSignedIn,
-}: {
-  lang: Lang;
-  supabase: SupabaseClient;
-  onSignedIn: () => void;
-}) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError("");
-    setSubmitting(true);
-    try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (signInError) {
-        setError(
-          lang === "hi"
-            ? "साइन इन नहीं हो सका। कृपया ईमेल और पासवर्ड जाँचें।"
-            : "Sign-in failed. Please check your email and password.",
-        );
-        return;
-      }
-      onSignedIn();
-    } catch {
-      setError(
-        lang === "hi"
-          ? "साइन इन करते समय त्रुटि हुई।"
-          : "An error occurred while signing in.",
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
+function LoginRedirect({ lang }: { lang: Lang }) {
+  useEffect(() => {
+    window.location.replace(`/${lang}/admin/login`);
+  }, [lang]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-cream">
-      <AdminTopbar lang={lang} />
-      <div className="flex flex-1 items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md">
-          <div className="rounded-3xl border border-line bg-cream-light p-7 shadow-soft sm:p-9">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-gold/40 bg-gold/10 text-saffron-deep">
-              <LockKeyhole className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
-            </span>
-            <h1 className="mt-5 font-heading text-2xl font-semibold text-maroon">
-              {lang === "hi" ? "प्रशासन में साइन इन" : "Sign in to administration"}
-            </h1>
-            <p className="mt-2 text-[12px] leading-6 text-muted">
-              {lang === "hi"
-                ? "यह क्षेत्र केवल अधिकृत प्रशासकों के लिए है। Supabase खाते से साइन इन करें।"
-                : "This area is for authorised administrators only. Sign in with your Supabase account."}
-            </p>
-
-            <form onSubmit={handleSubmit} className="mt-7 space-y-4">
-              <label className="block">
-                <span className="mb-1.5 block text-[11px] font-medium text-maroon">
-                  {lang === "hi" ? "ईमेल" : "Email"}
-                </span>
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-line bg-cream px-3.5 text-[13px] text-ink outline-none transition-colors focus:border-gold-dark focus:ring-2 focus:ring-gold/20"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-1.5 block text-[11px] font-medium text-maroon">
-                  {lang === "hi" ? "पासवर्ड" : "Password"}
-                </span>
-                <span className="relative block">
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    required
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-line bg-cream px-3.5 pr-11 text-[13px] text-ink outline-none transition-colors focus:border-gold-dark focus:ring-2 focus:ring-gold/20"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((current) => !current)}
-                    className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:text-maroon"
-                    aria-label={
-                      showPassword
-                        ? lang === "hi" ? "पासवर्ड छिपाएँ" : "Hide password"
-                        : lang === "hi" ? "पासवर्ड दिखाएँ" : "Show password"
-                    }
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-                    ) : (
-                      <Eye className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
-                    )}
-                  </button>
-                </span>
-              </label>
-
-              {error && (
-                <p className="flex items-start gap-2 rounded-xl border border-maroon/20 bg-maroon/[0.04] p-3 text-[11px] leading-5 text-maroon" role="alert">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                  {error}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-maroon px-6 text-[12px] font-medium text-cream transition-colors hover:bg-maroon-deep disabled:cursor-not-allowed disabled:opacity-70"
-              >
-                {submitting && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.8} aria-hidden="true" />}
-                {lang === "hi" ? "साइन इन" : "Sign in"}
-              </button>
-            </form>
-          </div>
-
-          <p className="mt-5 flex items-start gap-2 px-2 text-[10px] leading-5 text-muted/70">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
-            {lang === "hi"
-              ? "पहुँच Supabase प्रमाणीकरण और Row Level Security द्वारा नियंत्रित होती है।"
-              : "Access is controlled by Supabase authentication and Row Level Security."}
-          </p>
-        </div>
-      </div>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-cream text-muted">
+      <Loader2 className="h-6 w-6 animate-spin text-gold-dark" strokeWidth={1.6} aria-hidden="true" />
+      <p className="text-[11px]">
+        {lang === "hi"
+          ? "सुरक्षित साइन-इन पृष्ठ पर भेजा जा रहा है…"
+          : "Redirecting to the secure sign-in page…"}
+      </p>
     </div>
   );
 }
@@ -301,6 +180,8 @@ export function AdminApp({
   allowLocalPreview,
   serverAuthorized = false,
   initialEmail,
+  initialUserId,
+  serverRole,
 }: AdminAppProps) {
   const configured = Boolean(supabaseUrl && supabaseKey);
   const supabase = useMemo(
@@ -309,8 +190,14 @@ export function AdminApp({
   );
   const localAdapter = useMemo(() => createLocalAdapter(seed), [seed]);
   const remoteAdapter = useMemo(
-    () => (supabase ? createSupabaseAdapter(supabase) : null),
-    [supabase],
+    () =>
+      supabase
+        ? createSupabaseAdapter(supabase, {
+            userId: initialUserId ?? null,
+            role: serverRole ?? null,
+          })
+        : null,
+    [supabase, initialUserId, serverRole],
   );
 
   const [session, setSession] = useState<Session | null>(null);
@@ -404,7 +291,7 @@ export function AdminApp({
   }
 
   if (!serverAuthorized && (stage === "login" || !session)) {
-    return <AdminLogin lang={lang} supabase={supabase!} onSignedIn={() => setStage("checking")} />;
+    return <LoginRedirect lang={lang} />;
   }
 
   if (stage === "checking") {

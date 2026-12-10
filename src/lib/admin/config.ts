@@ -5,6 +5,7 @@ export type AdminFieldType =
   | "textarea"
   | "lines"
   | "date"
+  | "datetime"
   | "select"
   | "number"
   | "boolean"
@@ -33,6 +34,12 @@ export interface AdminCollection {
   supportsCreate: boolean;
   supportsDelete: boolean;
   singleton?: boolean;
+  /**
+   * Editors may only modify rows they created. Administrators and owners can
+   * manage every row. The database enforces this through RLS; the flag lets
+   * the UI hide actions that would be rejected.
+   */
+  ownership?: boolean;
 }
 
 export const collections: AdminCollection[] = [
@@ -78,6 +85,7 @@ export const collections: AdminCollection[] = [
     ],
     supportsCreate: true,
     supportsDelete: true,
+    ownership: true,
   },
   {
     key: "news",
@@ -110,6 +118,7 @@ export const collections: AdminCollection[] = [
     ],
     supportsCreate: true,
     supportsDelete: true,
+    ownership: true,
   },
   {
     key: "gallery",
@@ -151,6 +160,7 @@ export const collections: AdminCollection[] = [
     ],
     supportsCreate: true,
     supportsDelete: true,
+    ownership: true,
   },
   {
     key: "settings",
@@ -158,7 +168,7 @@ export const collections: AdminCollection[] = [
     label: "Settings",
     singular: "Site settings",
     description:
-      "Public contact details and map settings. Changes take effect on the next public site rebuild or revalidation.",
+      "Public contact details, official social links, map settings and the homepage social section. Changes take effect on the next public site rebuild or revalidation.",
     listFields: [],
     fields: [
       { name: "phone", label: "Phone (display)", type: "text" },
@@ -168,6 +178,8 @@ export const collections: AdminCollection[] = [
       { name: "youtube_url", label: "YouTube URL", type: "url", help: "Leave blank until an official channel is confirmed." },
       { name: "facebook_url", label: "Facebook URL", type: "url", help: "Leave blank until an official page is confirmed." },
       { name: "instagram_url", label: "Instagram URL", type: "url", help: "Leave blank until an official profile is confirmed." },
+      { name: "youtube_channel_id", label: "YouTube channel ID", type: "text", help: "Optional. Enables the latest-video feed when YOUTUBE_API_KEY is also configured. Example: UCxxxxxxxxxxxxxxxxxxxxxx" },
+      { name: "social_section_enabled", label: "Show social media section", type: "boolean", help: "Display the official social links and, when configured, the latest YouTube videos on the homepage." },
       { name: "address_hi", label: "Address — Hindi", type: "text" },
       { name: "address_en", label: "Address — English", type: "text" },
       { name: "location_line_hi", label: "Location line — Hindi", type: "text" },
@@ -209,11 +221,66 @@ export const collections: AdminCollection[] = [
       { name: "image_alt_en", label: "Image alt — English", type: "text" },
       { name: "sort_order", label: "Sort order", type: "number", help: "Lower numbers appear first." },
       { name: "published", label: "Published", type: "boolean" },
-      { name: "is_live", label: "Live Katha happening now", type: "boolean", help: "Enable only when a live katha is in progress. The section shows on the homepage only when this is ON and Published is ON." },
+      { name: "is_live", label: "Live Katha happening now (legacy)", type: "boolean", help: "Legacy homepage flag. The dedicated Live Katha sessions control the new player; enable this only if the old section should still appear." },
     ],
     supportsCreate: true,
     supportsDelete: true,
+    ownership: true,
     singleton: false,
+  },
+  {
+    key: "live_streams",
+    table: "live_streams",
+    label: "Live Katha",
+    singular: "Live session",
+    description:
+      "Manage live katha broadcasts, scheduled sessions and past recordings. Use only public watch or embed links — never a private stream key.",
+    listFields: [
+      { name: "title_en", label: "Title" },
+      { name: "platform", label: "Platform" },
+      { name: "status", label: "Status" },
+      { name: "scheduled_at", label: "Scheduled" },
+      { name: "published", label: "Published" },
+    ],
+    fields: [
+      { name: "title_hi", label: "Title — Hindi", type: "text", required: true },
+      { name: "title_en", label: "Title — English", type: "text", required: true },
+      { name: "speaker_hi", label: "Speaker — Hindi", type: "text", placeholder: "जैसे: महंत दिव्यगिरि जी महाराज" },
+      { name: "speaker_en", label: "Speaker — English", type: "text", placeholder: "For example: Mahant Divyagiri Ji Maharaj" },
+      { name: "description_hi", label: "Description — Hindi", type: "lines", help: "One paragraph per line." },
+      { name: "description_en", label: "Description — English", type: "lines", help: "One paragraph per line." },
+      {
+        name: "platform",
+        label: "Platform",
+        type: "select",
+        options: [
+          { value: "youtube", label: "YouTube Live" },
+          { value: "facebook", label: "Facebook Live" },
+          { value: "external", label: "External stream" },
+        ],
+      },
+      { name: "stream_url", label: "Public stream URL", type: "url", placeholder: "https://www.youtube.com/watch?v=…", help: "Public watch or embed link only. Private stream keys are rejected." },
+      { name: "stream_id", label: "Stream / video ID", type: "text", help: "Optional for YouTube. An 11-character video ID is accepted." },
+      { name: "thumbnail_url", label: "Thumbnail", type: "image", placeholder: "Upload an image", help: "Optional custom thumbnail. Otherwise YouTube's public thumbnail is used." },
+      {
+        name: "status",
+        label: "Status",
+        type: "select",
+        options: [
+          { value: "scheduled", label: "Scheduled" },
+          { value: "live", label: "Live now" },
+          { value: "ended", label: "Ended" },
+        ],
+        help: "The homepage shows a live player only when Status is Live now and Published is ON. Set Ended after the broadcast so it moves to previous recordings.",
+      },
+      { name: "scheduled_at", label: "Scheduled date & time", type: "datetime", help: "Local date and time in India. Required for scheduled sessions." },
+      { name: "recording_url", label: "Recording URL", type: "url", placeholder: "https://www.youtube.com/watch?v=…", help: "Public recording link shown with past sessions." },
+      { name: "sort_order", label: "Sort order", type: "number", help: "Lower numbers appear first." },
+      { name: "published", label: "Published", type: "boolean", help: "Drafts stay hidden from the public website." },
+    ],
+    supportsCreate: true,
+    supportsDelete: true,
+    ownership: true,
   },
   {
     key: "mahant_profiles",
@@ -248,6 +315,7 @@ export const collections: AdminCollection[] = [
     ],
     supportsCreate: true,
     supportsDelete: true,
+    ownership: true,
   },
   {
     key: "temples",
@@ -284,6 +352,7 @@ export const collections: AdminCollection[] = [
     ],
     supportsCreate: true,
     supportsDelete: true,
+    ownership: true,
   },
   {
     key: "donations",
@@ -316,6 +385,7 @@ export const collections: AdminCollection[] = [
     ],
     supportsCreate: true,
     supportsDelete: true,
+    ownership: true,
   },
   {
     key: "about",
@@ -348,6 +418,7 @@ export const collections: AdminCollection[] = [
     ],
     supportsCreate: true,
     supportsDelete: true,
+    ownership: true,
   },
   {
     key: "contact_messages",

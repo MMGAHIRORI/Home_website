@@ -58,6 +58,8 @@ export const settings: SiteSettings = {
     "Maharshi Mangal Giri Ashram, Ahirori, Hardoi, Uttar Pradesh, India",
   mapEmbedUrl:
     "https://www.google.com/maps?q=Maharshi%20Mangal%20Giri%20Ashram%2C%20Ahirori%2C%20Hardoi%2C%20Uttar%20Pradesh%2C%20India&z=12&output=embed",
+  youtubeChannelId: "",
+  socialSectionEnabled: true,
   socials: {
     youtube: "",
     facebook: "",

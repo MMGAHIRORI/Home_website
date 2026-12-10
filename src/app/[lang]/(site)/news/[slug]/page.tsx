@@ -13,6 +13,7 @@ import { AshramContactCard } from "@/components/AshramContactCard";
 import { JsonLd } from "@/components/JsonLd";
 import { NewsCard } from "@/components/NewsCard";
 import { PageHero } from "@/components/PageHero";
+import { ShareButtons } from "@/components/ShareButtons";
 import { VisitCta } from "@/components/VisitCta";
 import { news as staticNews, newsPage } from "@/content/news";
 import { getNews } from "@/lib/content-fetch";
@@ -124,6 +125,14 @@ export default async function NewsDetailPage({
               {item.body[lang].map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
+            </div>
+
+            <div className="mt-7 border-y border-line py-4">
+              <ShareButtons
+                lang={lang}
+                url={`${siteUrl}/${lang}/news/${item.slug}`}
+                title={item.title[lang]}
+              />
             </div>
 
             <div className="mt-9 rounded-2xl border border-line bg-cream-light p-5">

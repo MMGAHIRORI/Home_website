@@ -50,6 +50,8 @@ export default async function AdminPage({
       allowLocalPreview={process.env.NODE_ENV !== "production"}
       serverAuthorized={auth.configured && auth.isAdmin}
       initialEmail={auth.user?.email}
+      initialUserId={auth.user?.id}
+      serverRole={auth.role ?? undefined}
     />
   );
 }

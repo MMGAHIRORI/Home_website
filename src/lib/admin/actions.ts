@@ -5,6 +5,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import type { LoginState } from "@/lib/admin/types";
+import {
+  checkLoginThrottle,
+  clearLoginFailures,
+  logSecurityEvent,
+  maskEmail,
+  recordLoginFailure,
+} from "@/lib/admin/login-throttle";
 import { createSupabaseAuthServerClient } from "@/lib/supabase/auth-server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { isLang } from "@/lib/utils";
@@ -15,10 +22,6 @@ const loginSchema = z.object({
   password: z.string().min(1).max(200),
   lang: z.string(),
 });
-
-const MAX_ATTEMPTS = 5;
-const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
-const attempts = new Map<string, { count: number; resetAt: number }>();
 
 function copy(lang: Lang) {
   return lang === "hi"
@@ -56,38 +59,6 @@ function readLang(formData: FormData): Lang {
   return isLang(value) ? value : "hi";
 }
 
-function clientKey(ip: string, email: string) {
-  return `${ip}:${email.toLowerCase()}`;
-}
-
-function isRateLimited(key: string) {
-  const entry = attempts.get(key);
-  if (!entry) return false;
-  if (Date.now() > entry.resetAt) {
-    attempts.delete(key);
-    return false;
-  }
-  return entry.count >= MAX_ATTEMPTS;
-}
-
-function recordFailure(key: string) {
-  const now = Date.now();
-  const entry = attempts.get(key);
-
-  if (!entry || now > entry.resetAt) {
-    attempts.set(key, { count: 1, resetAt: now + ATTEMPT_WINDOW_MS });
-  } else {
-    entry.count += 1;
-  }
-
-  // Keep the in-memory map bounded on long-running servers.
-  if (attempts.size > 500) {
-    for (const [candidate, value] of attempts) {
-      if (now > value.resetAt) attempts.delete(candidate);
-    }
-  }
-}
-
 async function requestIp() {
   const headerStore = await headers();
   const forwarded = headerStore.get("x-forwarded-for");
@@ -101,6 +72,7 @@ export async function signInAction(
 ): Promise<LoginState> {
   const lang = readLang(formData);
   const text = copy(lang);
+  const ip = await requestIp();
 
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
@@ -109,6 +81,16 @@ export async function signInAction(
   });
 
   if (!parsed.success) {
+    const throttle = await checkLoginThrottle(ip);
+    if (throttle.limited) {
+      logSecurityEvent("rate_limited", {
+        bucket: "network",
+        retryAfterSeconds: throttle.retryAfterSeconds,
+        ipAvailable: ip !== "unknown" ? "yes" : "no",
+      });
+      return { error: text.rateLimited };
+    }
+    await recordLoginFailure(ip);
     return { error: text.invalid };
   }
 
@@ -116,9 +98,14 @@ export async function signInAction(
     return { error: text.notConfigured };
   }
 
-  const key = clientKey(await requestIp(), parsed.data.email);
+  const email = parsed.data.email.trim().toLowerCase();
+  const throttle = await checkLoginThrottle(ip, email);
 
-  if (isRateLimited(key)) {
+  if (throttle.limited) {
+    logSecurityEvent("rate_limited", {
+      account: maskEmail(email),
+      retryAfterSeconds: throttle.retryAfterSeconds,
+    });
     return { error: text.rateLimited };
   }
 
@@ -128,28 +115,46 @@ export async function signInAction(
   }
 
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
+    email,
     password: parsed.data.password,
   });
 
   if (error || !data.user) {
-    recordFailure(key);
+    await recordLoginFailure(ip, email);
+    logSecurityEvent("invalid_credentials", {
+      account: maskEmail(email),
+    });
     return { error: text.invalidCredentials };
   }
 
-  const { data: membership, error: membershipError } = await supabase
+  const membership = await supabase
     .from("admin_users")
     .select("user_id")
     .eq("user_id", data.user.id)
     .maybeSingle();
 
-  if (membershipError || !membership) {
+  if (membership.error) {
+    // A transient allow-list lookup failure is not proof that the account is
+    // unauthorised. Close the fresh session and ask the user to retry.
+    await supabase.auth.signOut();
+    logSecurityEvent("membership_check_failed", {
+      account: maskEmail(email),
+    });
+    return { error: text.generic };
+  }
+
+  if (!membership.data) {
     // Do not leave a valid session behind for an unauthorised account.
     await supabase.auth.signOut();
+    await recordLoginFailure(ip, email);
+    logSecurityEvent("not_allow_listed", {
+      account: maskEmail(email),
+    });
     return { error: text.notAdmin };
   }
 
-  attempts.delete(key);
+  await clearLoginFailures(ip, email);
+  logSecurityEvent("success", { account: maskEmail(email) });
   redirect(`/${lang}/admin`);
 }
 

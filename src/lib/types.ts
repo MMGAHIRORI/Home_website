@@ -98,6 +98,8 @@ export interface SiteSettings {
   locationLine: Localized;
   mapQuery: string;
   mapEmbedUrl: string;
+  youtubeChannelId: string;
+  socialSectionEnabled: boolean;
   socials: {
     youtube: string;
     facebook: string;

@@ -30,6 +30,7 @@ import {
   Newspaper,
   Pencil,
   Plus,
+  Radio,
   RotateCcw,
   Search,
   Settings,
@@ -46,6 +47,7 @@ import {
   clearLocalDrafts,
   exportLocalDrafts,
 } from "@/lib/admin/local-adapter";
+import { sha256Hex } from "@/lib/file-hash";
 import type { Lang } from "@/lib/types";
 import { localizedPath } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -57,6 +59,7 @@ const tabIcons: Record<string, typeof LayoutDashboard> = {
   gallery: ImageIcon,
   settings: Settings,
   homepage: Home,
+  live_streams: Radio,
   mahant_profiles: UserRound,
   temples: Landmark,
   donations: HeartHandshake,
@@ -74,10 +77,39 @@ function displayValue(value: unknown): string {
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (value === null || value === undefined || value === "") return "—";
   if (Array.isArray(value)) return `${value.length} paragraphs`;
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) {
+    const date = new Date(value);
+    if (Number.isFinite(date.getTime())) {
+      return new Intl.DateTimeFormat("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Kolkata",
+      }).format(date);
+    }
+  }
   return String(value);
 }
 
 function makeDefaultRow(collection: AdminCollection): AdminRow {
+  if (collection.key === "live_streams") {
+    return {
+      title_hi: "",
+      title_en: "",
+      speaker_hi: "महंत दिव्यगिरि जी महाराज",
+      speaker_en: "Mahant Divyagiri Ji Maharaj",
+      description_hi: [],
+      description_en: [],
+      platform: "youtube",
+      stream_url: "",
+      stream_id: "",
+      thumbnail_url: "",
+      status: "scheduled",
+      scheduled_at: "",
+      recording_url: "",
+      sort_order: 0,
+      published: false,
+    };
+  }
   if (collection.key === "events") {
     return {
       slug: "",
@@ -197,9 +229,27 @@ export function AdminDashboard({
   const [refreshKey, setRefreshKey] = useState(0);
   const [notice, setNotice] = useState("");
 
+  const canManageSettings =
+    !adapter.role || adapter.role === "owner" || adapter.role === "admin";
+
+  const visibleCollections = useMemo(
+    () =>
+      collections.filter((collection) => {
+        if (collection.key === "settings") return canManageSettings;
+        if (
+          collection.key === "contact_messages" ||
+          collection.key === "donation_inquiries"
+        ) {
+          return canManageSettings;
+        }
+        return true;
+      }),
+    [canManageSettings],
+  );
+
   const contentCollections = useMemo(
-    () => collections.filter((collection) => !collection.singleton),
-    [],
+    () => visibleCollections.filter((collection) => !collection.singleton),
+    [visibleCollections],
   );
 
   useEffect(() => {
@@ -319,7 +369,7 @@ export function AdminDashboard({
               aria-label="Admin sections"
               className="flex gap-1.5 overflow-x-auto rounded-2xl border border-line bg-cream-light p-1.5 lg:flex-col lg:overflow-visible"
             >
-              {["overview", ...collections.map((collection) => collection.key)].map((key) => {
+              {["overview", ...visibleCollections.map((collection) => collection.key)].map((key) => {
                 const Icon = tabIcons[key] ?? LayoutDashboard;
                 const isActive = active === key;
                 const count = counts[key];
@@ -387,6 +437,8 @@ export function AdminDashboard({
                 counts={counts}
                 localPreview={localPreview}
                 email={email}
+                role={adapter.role}
+                canManageSettings={canManageSettings}
                 onNavigate={setActive}
               />
             )}
@@ -405,7 +457,7 @@ export function AdminDashboard({
               );
             })()}
 
-            {active === "settings" && (() => {
+            {active === "settings" && canManageSettings && (() => {
               const collection = collections.find((candidate) => candidate.key === "settings");
               if (!collection) return null;
               return (
@@ -452,23 +504,41 @@ function Overview({
   counts,
   localPreview,
   email,
+  role,
+  canManageSettings,
   onNavigate,
 }: {
   lang: Lang;
   counts: Record<string, number | null>;
   localPreview: boolean;
   email?: string | null;
+  role?: "owner" | "admin" | "editor" | null;
+  canManageSettings: boolean;
   onNavigate: (key: string) => void;
 }) {
+  const roleLabel =
+    role === "owner"
+      ? "Owner"
+      : role === "editor"
+        ? "Editor"
+        : role === "admin"
+          ? "Administrator"
+          : "Administrator";
+
   const cards = [
+    { key: "live_streams", label: "Live Katha", description: "Live, scheduled & recordings" },
     { key: "events", label: "Events", description: "Programmes and festivals" },
     { key: "news", label: "Announcements", description: "Notices and updates" },
     { key: "gallery", label: "Gallery images", description: "Authentic photographs" },
     { key: "temples", label: "Temples", description: "Sacred campus temples" },
     { key: "mahant_profiles", label: "Mahant profiles", description: "Leadership & navbar" },
     { key: "donations", label: "Donations & Seva", description: "Seva purposes" },
-    { key: "contact_messages", label: "Contact messages", description: "Visitor enquiries" },
-    { key: "donation_inquiries", label: "Donation inquiries", description: "Seva support requests" },
+    ...(canManageSettings
+      ? [
+          { key: "contact_messages", label: "Contact messages", description: "Visitor enquiries" },
+          { key: "donation_inquiries", label: "Donation inquiries", description: "Seva support requests" },
+        ]
+      : []),
   ];
 
   return (
@@ -533,12 +603,14 @@ function Overview({
             Connection
           </p>
           <p className="mt-4 text-[13px] font-medium text-maroon">
-            {localPreview ? "Local preview mode" : "Supabase connected"}
+            {localPreview ? "Local preview mode" : `Signed in as ${roleLabel}`}
           </p>
           <p className="mt-2 text-[11px] leading-5 text-muted">
             {localPreview
               ? "Changes are stored in this browser only. They are not published and must be exported for review."
-              : `Signed in${email ? ` as ${email}` : ""}. Writes are protected by Supabase Row Level Security.`}
+              : role === "editor"
+                ? `Signed in${email ? ` as ${email}` : ""}. You can create records and edit or delete only the records you created. Site settings and enquiry statuses are administrator-only.`
+                : `Signed in${email ? ` as ${email}` : ""}. Writes are protected by Supabase Row Level Security.`}
           </p>
           {!localPreview && (
             <p className="mt-4 rounded-xl border border-gold/30 bg-gold/[0.06] p-3 text-[10px] leading-5 text-muted">
@@ -560,7 +632,11 @@ function Overview({
         <p className="text-[9px] uppercase tracking-[0.18em] text-gold-dark">Quick actions</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {collections
-            .filter((collection) => collection.supportsCreate)
+            .filter(
+              (collection) =>
+                collection.supportsCreate &&
+                (collection.key !== "settings" || canManageSettings),
+            )
             .map((collection) => (
               <button
                 key={collection.key}
@@ -572,14 +648,16 @@ function Overview({
                 {collection.singular}
               </button>
             ))}
-          <button
-            type="button"
-            onClick={() => onNavigate("settings")}
-            className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line px-3.5 text-[10px] font-medium text-muted transition-colors hover:border-gold hover:text-maroon"
-          >
-            <Settings className="h-3 w-3" strokeWidth={1.7} aria-hidden="true" />
-            Site settings
-          </button>
+          {canManageSettings && (
+            <button
+              type="button"
+              onClick={() => onNavigate("settings")}
+              className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line px-3.5 text-[10px] font-medium text-muted transition-colors hover:border-gold hover:text-maroon"
+            >
+              <Settings className="h-3 w-3" strokeWidth={1.7} aria-hidden="true" />
+              Site settings
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -781,9 +859,13 @@ function CollectionManager({
                         type="button"
                         onClick={() => setEditing({ row, isNew: false })}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-gold hover:text-maroon"
-                        aria-label={`Edit ${displayValue(row[collection.listFields[0]?.name])}`}
+                        aria-label={`${adapter.canManage && !adapter.canManage(collection, row) ? "View" : "Edit"} ${displayValue(row[collection.listFields[0]?.name])}`}
                       >
-                        <Pencil className="h-3 w-3" strokeWidth={1.7} aria-hidden="true" />
+                        {adapter.canManage && !adapter.canManage(collection, row) ? (
+                          <LockKeyhole className="h-3 w-3" strokeWidth={1.7} aria-hidden="true" />
+                        ) : (
+                          <Pencil className="h-3 w-3" strokeWidth={1.7} aria-hidden="true" />
+                        )}
                       </button>
                     </td>
                   </tr>
@@ -824,6 +906,11 @@ function CollectionManager({
           adapter={adapter}
           row={editing.row}
           isNew={editing.isNew}
+          readOnly={
+            !editing.isNew &&
+            Boolean(adapter.canManage) &&
+            !adapter.canManage?.(collection, editing.row)
+          }
           onClose={() => setEditing(null)}
           onSaved={handleSaved}
         />
@@ -837,6 +924,7 @@ function RecordModal({
   adapter,
   row,
   isNew,
+  readOnly = false,
   onClose,
   onSaved,
 }: {
@@ -844,6 +932,7 @@ function RecordModal({
   adapter: AdminAdapter;
   row: AdminRow;
   isNew: boolean;
+  readOnly?: boolean;
   onClose: () => void;
   onSaved: (savedRow?: AdminRow) => void;
 }) {
@@ -884,10 +973,14 @@ function RecordModal({
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-7">
           <div>
             <p className="text-[9px] uppercase tracking-[0.2em] text-gold-dark">
-              {isNew ? "Create" : "Edit"}
+              {readOnly ? "View only" : isNew ? "Create" : "Edit"}
             </p>
             <h2 className="mt-1 font-heading text-xl font-semibold text-maroon">
-              {isNew ? `New ${collection.singular.toLowerCase()}` : `Edit ${collection.singular.toLowerCase()}`}
+              {readOnly
+                ? `View ${collection.singular.toLowerCase()}`
+                : isNew
+                  ? `New ${collection.singular.toLowerCase()}`
+                  : `Edit ${collection.singular.toLowerCase()}`}
             </h2>
           </div>
           <button
@@ -904,12 +997,13 @@ function RecordModal({
           <RecordForm
             collection={collection}
             row={row}
+            readOnly={readOnly}
             onSubmit={async (payload) => {
               const saved = await adapter.save(collection, payload);
               onSaved(saved);
             }}
             onCancel={onClose}
-            onDelete={collection.supportsDelete ? handleDelete : undefined}
+            onDelete={collection.supportsDelete && !readOnly ? handleDelete : undefined}
             deleting={deleting}
           />
         </div>
@@ -1010,6 +1104,15 @@ function toFormValues(collection: AdminCollection, row: AdminRow): FormValues {
         : value === null || value === undefined
           ? ""
           : String(value);
+    } else if (field.type === "datetime") {
+      const text = value === null || value === undefined ? "" : String(value);
+      const parsed = text ? new Date(text) : null;
+      result[field.name] =
+        parsed && Number.isFinite(parsed.getTime())
+          ? new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60000)
+              .toISOString()
+              .slice(0, 16)
+          : "";
     } else {
       result[field.name] = value === null || value === undefined ? "" : String(value);
     }
@@ -1044,6 +1147,12 @@ function buildPayload(collection: AdminCollection, values: FormValues): AdminRow
     } else if (field.type === "date") {
       const text = String(value ?? "").trim();
       payload[field.name] = text === "" ? null : text;
+    } else if (field.type === "datetime") {
+      const text = String(value ?? "").trim();
+      const timestamp = text ? new Date(text).getTime() : NaN;
+      payload[field.name] = Number.isFinite(timestamp)
+        ? new Date(timestamp).toISOString()
+        : null;
     } else if (field.name === "slug") {
       payload[field.name] = String(value ?? "")
         .trim()
@@ -1064,6 +1173,7 @@ function RecordForm({
   onCancel,
   onDelete,
   deleting = false,
+  readOnly = false,
   submitLabel,
 }: {
   collection: AdminCollection;
@@ -1072,6 +1182,7 @@ function RecordForm({
   onCancel?: () => void;
   onDelete?: () => Promise<void>;
   deleting?: boolean;
+  readOnly?: boolean;
   submitLabel?: string;
 }) {
   const [values, setValues] = useState<FormValues>(() => toFormValues(collection, row));
@@ -1114,7 +1225,7 @@ function RecordForm({
         {collection.fields.map((field) => (
           <FieldControl
             key={field.name}
-            field={field}
+            field={readOnly ? { ...field, readOnly: true } : field}
             value={values[field.name]}
             onChange={(value) => update(field.name, value)}
           />
@@ -1130,6 +1241,12 @@ function RecordForm({
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
         <div>
+          {readOnly && (
+            <p className="inline-flex items-center gap-2 text-[10px] leading-5 text-muted/70">
+              <LockKeyhole className="h-3 w-3" strokeWidth={1.7} aria-hidden="true" />
+              You can view this record but not change it.
+            </p>
+          )}
           {onDelete && (
             <button
               type="button"
@@ -1160,7 +1277,7 @@ function RecordForm({
           )}
           <button
             type="submit"
-            disabled={submitting || deleting}
+            disabled={submitting || deleting || readOnly}
             className="inline-flex min-h-10 items-center gap-2 rounded-full bg-maroon px-5 text-[11px] font-medium text-cream transition-colors hover:bg-maroon-deep disabled:cursor-not-allowed disabled:opacity-70"
           >
             {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.7} aria-hidden="true" />}
@@ -1183,15 +1300,22 @@ function ImageUploadFieldControl({
 }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
 
   const currentUrl = String(value ?? "");
   const hasImage = currentUrl.length > 0;
+  const allowedTypes = new Set([
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/avif",
+  ]);
 
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setError("Please select a valid image file.");
+    if (!allowedTypes.has(file.type)) {
+      setError("Please select a JPEG, PNG, WebP or AVIF image.");
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -1199,6 +1323,40 @@ function ImageUploadFieldControl({
       return;
     }
     setError("");
+    setInfo("");
+
+    // Hash before uploading so an identical image already in the media library
+    // is reused instead of stored a second time.
+    let hash: string | null = null;
+    try {
+      if (globalThis.crypto?.subtle) {
+        hash = await sha256Hex(await file.arrayBuffer());
+      }
+    } catch {
+      hash = null;
+    }
+
+    if (hash) {
+      try {
+        const check = await fetch("/api/admin/upload-image/check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ hash, type: file.type }),
+        });
+        const result = await check.json();
+        if (check.ok && result.duplicate && result.url) {
+          onChange(result.url);
+          setInfo(
+            "This image already exists in the media library. The existing file was reused.",
+          );
+          event.target.value = "";
+          return;
+        }
+      } catch {
+        // The authoritative duplicate check also runs during upload.
+      }
+    }
+
     setUploading(true);
     try {
       const formData = new FormData();
@@ -1210,6 +1368,11 @@ function ImageUploadFieldControl({
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Upload failed.");
       onChange(result.url);
+      if (result.duplicate) {
+        setInfo(
+          "These exact image bytes were already stored. The existing file was reused.",
+        );
+      }
       event.target.value = "";
     } catch (cause) {
       setError(formatError(cause));
@@ -1220,7 +1383,29 @@ function ImageUploadFieldControl({
 
   const handleClear = () => {
     onChange("");
+    setInfo("");
   };
+
+  if (field.readOnly) {
+    return (
+      <div className="flex flex-col gap-2">
+        {hasImage ? (
+          <img
+            src={currentUrl}
+            alt={String(field.label)}
+            width={200}
+            height={150}
+            loading="lazy"
+            decoding="async"
+            className="rounded-lg border border-line object-cover"
+            style={{ objectFit: "cover" }}
+          />
+        ) : (
+          <span className="text-[10px] text-muted/60">No image</span>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -1258,9 +1443,10 @@ function ImageUploadFieldControl({
       {uploading && (
         <p className="flex items-center gap-2 text-[10px] text-gold-dark">
           <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.6} aria-hidden="true" />
-          Uploading…
+          Checking and uploading…
         </p>
       )}
+      {info && <p className="mt-1 text-[10px] leading-4 text-[#2f5c40]">{info}</p>}
       {error && <p className="mt-1 text-[10px] leading-4 text-maroon">{error}</p>}
       {field.help && (
         <span className="mt-1.5 block text-[9px] leading-4 text-muted/60">{field.help}</span>
@@ -1341,11 +1527,13 @@ function FieldControl({
               ? "number"
               : field.type === "date"
                 ? "date"
-                : field.type === "email"
-                  ? "email"
-                  : field.type === "url"
-                    ? "url"
-                    : "text"
+                : field.type === "datetime"
+                  ? "datetime-local"
+                  : field.type === "email"
+                    ? "email"
+                    : field.type === "url"
+                      ? "url"
+                      : "text"
           }
           value={String(value ?? "")}
           readOnly={field.readOnly}
