@@ -126,6 +126,16 @@ export function isPublicStreamUrl(value: unknown): boolean {
   }
 }
 
+/**
+ * Public YouTube thumbnail for a video/watch/live URL or a raw 11-character
+ * video ID. `hqdefault.jpg` is available for every public video, so the
+ * player can show a poster without calling the YouTube API.
+ */
+export function youTubeThumbnailUrl(value: unknown): string | undefined {
+  const id = parseYouTubeId(value);
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : undefined;
+}
+
 export function parseYouTubeId(value: unknown): string | null {
   const raw = clean(value);
   if (!raw) return null;

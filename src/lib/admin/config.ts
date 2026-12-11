@@ -234,7 +234,7 @@ export const collections: AdminCollection[] = [
     label: "Live Katha",
     singular: "Live session",
     description:
-      "Manage live katha broadcasts, scheduled sessions and past recordings. Use only public watch or embed links — never a private stream key.",
+      "Manage live katha broadcasts, scheduled sessions and past recordings. Use only public watch or embed links — never a private stream key. The editor shows a player preview while you configure the stream.",
     listFields: [
       { name: "title_en", label: "Title" },
       { name: "platform", label: "Platform" },
@@ -259,8 +259,8 @@ export const collections: AdminCollection[] = [
           { value: "external", label: "External stream" },
         ],
       },
-      { name: "stream_url", label: "Public stream URL", type: "url", placeholder: "https://www.youtube.com/watch?v=…", help: "Public watch or embed link only. Private stream keys are rejected." },
-      { name: "stream_id", label: "Stream / video ID", type: "text", help: "Optional for YouTube. An 11-character video ID is accepted." },
+      { name: "stream_url", label: "Public stream URL", type: "url", placeholder: "https://www.youtube.com/watch?v=…", help: "Public YouTube watch/live/embed link, Facebook live link or direct video URL. Private stream keys are rejected. The preview below updates as you type." },
+      { name: "stream_id", label: "Stream / video ID", type: "text", help: "Optional for YouTube. An 11-character video ID is accepted. If the thumbnail is left blank, YouTube's public thumbnail is used automatically." },
       { name: "thumbnail_url", label: "Thumbnail", type: "image", placeholder: "Upload an image", help: "Optional custom thumbnail. Otherwise YouTube's public thumbnail is used." },
       {
         name: "status",

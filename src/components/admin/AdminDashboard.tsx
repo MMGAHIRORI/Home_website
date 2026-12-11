@@ -40,6 +40,7 @@ import {
   X,
 } from "lucide-react";
 
+import { LiveStreamPreview } from "@/components/admin/LiveStreamPreview";
 import { collections, type AdminCollection, type AdminField } from "@/lib/admin/config";
 import type { AdminAdapter, AdminRow } from "@/lib/admin/types";
 import type { AdminSeed } from "@/lib/admin/seed";
@@ -463,6 +464,7 @@ export function AdminDashboard({
               return (
                 <SettingsManager
                   key={collection.key}
+                  lang={lang}
                   collection={collection}
                   adapter={adapter}
                   seed={seed}
@@ -902,6 +904,7 @@ function CollectionManager({
 
       {editing && (
         <RecordModal
+          lang={lang}
           collection={collection}
           adapter={adapter}
           row={editing.row}
@@ -920,6 +923,7 @@ function CollectionManager({
 }
 
 function RecordModal({
+  lang,
   collection,
   adapter,
   row,
@@ -928,6 +932,7 @@ function RecordModal({
   onClose,
   onSaved,
 }: {
+  lang: Lang;
   collection: AdminCollection;
   adapter: AdminAdapter;
   row: AdminRow;
@@ -995,6 +1000,7 @@ function RecordModal({
 
         <div className="px-5 py-5 sm:px-7 sm:py-6">
           <RecordForm
+            lang={lang}
             collection={collection}
             row={row}
             readOnly={readOnly}
@@ -1013,11 +1019,13 @@ function RecordModal({
 }
 
 function SettingsManager({
+  lang,
   collection,
   adapter,
   seed,
   onChanged,
 }: {
+  lang: Lang;
   collection: AdminCollection;
   adapter: AdminAdapter;
   seed: AdminSeed;
@@ -1067,6 +1075,7 @@ function SettingsManager({
           </div>
         ) : (
           <RecordForm
+            lang={lang}
             collection={collection}
             row={row}
             submitLabel="Save settings"
@@ -1167,6 +1176,7 @@ function buildPayload(collection: AdminCollection, values: FormValues): AdminRow
 }
 
 function RecordForm({
+  lang,
   collection,
   row,
   onSubmit,
@@ -1176,6 +1186,7 @@ function RecordForm({
   readOnly = false,
   submitLabel,
 }: {
+  lang: Lang;
   collection: AdminCollection;
   row: AdminRow;
   onSubmit: (payload: AdminRow) => Promise<void>;
@@ -1231,6 +1242,22 @@ function RecordForm({
           />
         ))}
       </div>
+
+      {collection.key === "live_streams" && (
+        <LiveStreamPreview
+          lang={lang}
+          values={{
+            platform: String(values.platform ?? "youtube"),
+            stream_url: String(values.stream_url ?? ""),
+            stream_id: String(values.stream_id ?? ""),
+            title_hi: String(values.title_hi ?? ""),
+            title_en: String(values.title_en ?? ""),
+            thumbnail_url: String(values.thumbnail_url ?? ""),
+            status: String(values.status ?? "scheduled"),
+            published: Boolean(values.published),
+          }}
+        />
+      )}
 
       {error && (
         <div className="mt-4 flex items-start gap-2 rounded-xl border border-maroon/20 bg-maroon/[0.04] p-3 text-[11px] leading-5 text-maroon" role="alert">

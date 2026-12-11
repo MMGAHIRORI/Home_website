@@ -17,8 +17,8 @@ import {
   getLiveEmbedUrl,
   isDirectVideoUrl,
   isSafeHttpsUrl,
-  parseYouTubeId,
   platformLabel,
+  youTubeThumbnailUrl,
   type LiveKathaData,
   type LiveKathaEntry,
   type LivePlatform,
@@ -49,12 +49,6 @@ function PlatformIcon({
     return <Facebook className={className} strokeWidth={1.7} aria-hidden="true" />;
   }
   return <ExternalLink className={className} strokeWidth={1.7} aria-hidden="true" />;
-}
-
-function YouTubeThumb(stream: LiveKathaEntry): string | undefined {
-  if (stream.thumbnailUrl) return stream.thumbnailUrl;
-  const id = parseYouTubeId(stream.recordingUrl) ?? parseYouTubeId(stream.streamUrl);
-  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : undefined;
 }
 
 function ScheduleRow({
@@ -117,7 +111,16 @@ export function LiveKathaSection({
     data.live && isDirectVideoUrl(data.live.streamUrl)
       ? data.live.streamUrl
       : undefined;
-  const poster = data.live?.thumbnailUrl ?? section.image;
+  const poster =
+    (data.live
+      ? data.live.thumbnailUrl ??
+        youTubeThumbnailUrl(data.live.streamId) ??
+        youTubeThumbnailUrl(data.live.streamUrl)
+      : nextUp
+        ? nextUp.thumbnailUrl ??
+          youTubeThumbnailUrl(nextUp.streamId) ??
+          youTubeThumbnailUrl(nextUp.streamUrl)
+        : undefined) ?? section.image;
   const titleId = "live-katha-title";
 
   return (
@@ -342,7 +345,10 @@ export function LiveKathaSection({
               {data.previous.slice(0, 3).map((entry) => {
                 const href = entry.recordingUrl || entry.streamUrl;
                 if (!isSafeHttpsUrl(href)) return null;
-                const thumb = YouTubeThumb(entry);
+                const thumb =
+                  entry.thumbnailUrl ??
+                  youTubeThumbnailUrl(entry.recordingUrl) ??
+                  youTubeThumbnailUrl(entry.streamUrl);
                 return (
                   <a
                     key={entry.id}
