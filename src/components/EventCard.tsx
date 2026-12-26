@@ -39,6 +39,9 @@ export function EventCard({
           <ServiceIcon name={eventIcon(event)} className="h-4 w-4" />
         </span>
       </div>
+      {event.registrationOpen && event.dateISO && event.status === "upcoming" && (
+        <span className="mt-4 text-sm font-semibold text-[#27623a]">{lang === "hi" ? "पंजीकरण खुला है" : "Registration open"}</span>
+      )}
       <h3
         className={
           featured

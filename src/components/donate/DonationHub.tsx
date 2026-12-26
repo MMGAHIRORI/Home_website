@@ -1,5 +1,6 @@
 "use client";
 
+import { QRCodeSVG } from "qrcode.react";
 import { useMemo, useState } from "react";
 import {
   Check,
@@ -54,9 +55,6 @@ interface ReceiptData {
   phone: string;
   paymentMethod: "upi" | "bank";
   purposeLabel: string;
-  purposeValue: string;
-  thankYouEmailSent: boolean;
-  emailNote?: string;
 }
 
 function formatInr(amount: number): string {
@@ -77,7 +75,9 @@ export function DonationHub({
   const [paymentMethod, setPaymentMethod] = useState<"upi" | "bank">("upi");
   const [purposeValue, setPurposeValue] = useState<string>(DEFAULT_PURPOSES[0].value);
   const [copiedKey, setCopiedKey] = useState<CopyKey | null>(null);
-  const [qrFallback, setQrFallback] = useState(false);
+  const [utr, setUtr] = useState("");
+  const [notice, setNotice] = useState("");
+  const hi = lang === "hi";
   const [status, setStatus] = useState<"idle" | "sending" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
@@ -111,19 +111,11 @@ export function DonationHub({
   }, [extraPurposes]);
 
   const parsedAmount = Number(amountInput);
-  const activeAmount =
-    Number.isFinite(parsedAmount) && parsedAmount >= 1 ? Math.round(parsedAmount) : 1100;
-
-  const isDefaultQrState =
-    activeAmount === 1100 && purposeValue === "General Seva";
+  const activeAmount = Number.isInteger(parsedAmount) && parsedAmount >= 1 && parsedAmount <= 100_000_000 ? parsedAmount : 0;
 
   const upiDeepLink = `upi://pay?pa=${ASHRAM_UPI_ID}&pn=${encodeURIComponent(
     ASHRAM_PAYEE_NAME,
   )}&am=${activeAmount}&cu=INR&tn=${encodeURIComponent(purposeValue)}`;
-
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-    upiDeepLink,
-  )}`;
 
   const selectedPurposeOption =
     purposeOptions.find((option) => option.value === purposeValue) ?? DEFAULT_PURPOSES[0];
@@ -142,24 +134,24 @@ export function DonationHub({
 
   const handlePresetClick = (preset: number) => {
     setAmountInput(String(preset));
-    setQrFallback(false);
   };
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const send = async (checking: boolean) => {
+    if (status === "sending") return;
+    setNotice("");
     setErrorMessage("");
-
-    if (!Number.isFinite(parsedAmount) || parsedAmount < 1) {
+    const fail = (message: string) => {
       setStatus("error");
-      setErrorMessage(
-        lang === "hi"
-          ? "कृपया ₹1 या उससे अधिक राशि दर्ज करें।"
-          : "Please enter a donation amount of at least ₹1.",
-      );
-      return;
+      setErrorMessage(message);
+    };
+    if (!/^[a-z0-9]{8,35}$/i.test(utr.trim())) {
+      return fail(hi ? "सही बैंक संदर्भ संख्या (UTR) भरें।" : "Enter the 8–35 character bank reference (UTR).");
+    }
+    if (!checking && !activeAmount) {
+      return fail(hi ? "पूरे रुपये में सही राशि भरें।" : "Enter a whole rupee amount between ₹1 and ₹10,00,00,000.");
     }
 
-    if (name.trim().length < 2) {
+    if (!checking && name.trim().length < 2) {
       setStatus("error");
       setErrorMessage(
         lang === "hi"
@@ -180,89 +172,37 @@ export function DonationHub({
     }
 
     setStatus("sending");
-
-    const now = new Date();
-    const receiptNumber = `MMG-${now.getFullYear()}-${String(now.getTime()).slice(-6)}`;
-    const methodLabel =
-      paymentMethod === "upi"
-        ? `UPI (${ASHRAM_UPI_ID})`
-        : `Bank Transfer (${ASHRAM_BANK_DETAILS.bank})`;
-
-    let thankYouEmailSent = false;
-    let emailNote = "";
-
     try {
-      const response = await fetch("/api/donate-inquiry", {
+      const response = await fetch("/api/donate-inquiry" + (checking ? "?status=1" : ""), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          phone: phone.trim(),
+        body: JSON.stringify(checking ? { email, utr } : {
+          email, utr, name, phone, lang, paymentMethod, amount: activeAmount,
           purpose: selectedPurposeOption.label[lang],
-          amount: activeAmount,
-          paymentMethod: methodLabel,
-          receiptNumber,
-          message:
-            lang === "hi"
-              ? `वेबसाइट से अर्पित सेवा: ${selectedPurposeOption.label.hi} हेतु ${methodLabel} के माध्यम से ${formatInr(activeAmount)}।`
-              : `Offering recorded via website: ${formatInr(activeAmount)} via ${methodLabel} for ${selectedPurposeOption.value}.`,
-          lang,
         }),
       });
-
-      const result = (await response.json().catch(() => ({}))) as {
-        thankYouEmailSent?: boolean;
-        thankYouEmailStatus?: string;
-        code?: string;
-      };
-
-      thankYouEmailSent = Boolean(response.ok && result.thankYouEmailSent);
-
-      if (!thankYouEmailSent) {
-        if (
-          result.thankYouEmailStatus === "sandbox_restriction" ||
-          result.code === "domain_not_verified"
-        ) {
-          emailNote =
-            lang === "hi"
-              ? "रसीद स्क्रीन पर तैयार है। ईमेल भेजने के लिए Resend में आपका डोमेन वेरिफाई व CONTACT_FROM_EMAIL सेट होना आवश्यक है।"
-              : "Receipt generated on screen. Note: Sending thank-you emails to donors requires a verified Resend domain in CONTACT_FROM_EMAIL.";
-        } else if (
-          result.thankYouEmailStatus === "not_configured" ||
-          result.code === "not_configured"
-        ) {
-          emailNote =
-            lang === "hi"
-              ? "रसीद तैयार है। ऑटोमैटिक धन्यवाद ईमेल के लिए सर्वर पर RESEND_API_KEY कॉन्फ़िगर होना आवश्यक है।"
-              : "Receipt generated on screen. Configure RESEND_API_KEY on the server to enable automatic thank-you emails.";
-        }
-      }
+      const result = await response.json();
+      if (response.status === 409) return fail(hi ? "विवरण पहले से दर्ज हैं। स्थिति देखें।" : "Already submitted. Check your payment status below.");
+      if (response.status === 404) return fail(hi ? "ईमेल और UTR जाँचें।" : "No match. Check your email and UTR.");
+      if (response.status === 429) return fail(hi ? "कुछ देर बाद पुनः प्रयास करें।" : "Please try again in a few minutes.");
+      if (!response.ok || result.ok !== true || (!checking && result.stored !== true)) throw new Error();
+      if (checking && result.status === "verified" && result.receipt?.receiptNumber) {
+        setReceipt({ ...result.receipt, createdAt: new Date(result.receipt.createdAt).toLocaleDateString(hi ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata" }) });
+      } else if (result.status === "pending") {
+        setNotice(hi ? "विवरण दर्ज हैं। भुगतान जाँच के बाद इसी ईमेल और UTR से रसीद देखें। दोबारा भुगतान न करें।" : "Details saved. Verification pending. Return with this email and UTR to get your receipt. Do not pay again.");
+      } else if (result.status === "review") {
+        return fail(hi ? "कृपया UTR के साथ आश्रम से संपर्क करें।" : "Please contact the Ashram with your UTR.");
+      } else throw new Error();
+      setStatus("idle");
     } catch {
-      // Instant receipt is still generated locally even if notification API is unreachable.
+      fail(hi ? "पुष्टि नहीं हो सकी। दोबारा भुगतान न करें। स्थिति जाँचें या आश्रम से संपर्क करें।" : "Unable to confirm. Do not pay again. Check status or contact the Ashram.");
     }
-
-    setStatus("idle");
-    setReceipt({
-      receiptNumber,
-      createdAt: now.toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }),
-      amount: activeAmount,
-      name: name.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-      paymentMethod,
-      purposeLabel: selectedPurposeOption.label[lang],
-      purposeValue: selectedPurposeOption.value,
-      thankYouEmailSent,
-      emailNote,
-    });
   };
 
   const handleResetReceipt = () => {
     setReceipt(null);
+    setUtr("");
+    setNotice("");
     setName("");
     setEmail("");
     setPhone("");
@@ -302,7 +242,67 @@ export function DonationHub({
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-3 print:block">
-      {/* Left column: UPI QR + Bank Transfer */}
+      {!receipt && !notice && <fieldset disabled={status === "sending"} className="grid min-w-0 gap-5 rounded-2xl border border-line bg-cream-light p-5 lg:col-span-3 lg:grid-cols-[2fr_1fr] print:hidden">
+        {/* Amount selector */}
+        <div>
+          <p className="mb-2.5 text-[13px] font-semibold text-maroon">
+            {lang === "hi" ? "राशि (₹)" : "Amount (₹)"}
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {PRESET_AMOUNTS.map((preset) => {
+              const selected = activeAmount === preset;
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => handlePresetClick(preset)}
+                  aria-pressed={selected}
+                  className={
+                    selected
+                      ? "min-h-10 rounded-full bg-maroon px-4 text-[13.5px] font-semibold text-cream shadow-sm transition-all"
+                      : "min-h-10 rounded-full border border-line bg-cream-light px-4 text-[13.5px] font-medium text-ink transition-colors hover:border-gold hover:bg-cream"
+                  }
+                >
+                  {formatInr(preset)}
+                </button>
+              );
+            })}
+            <input
+              type="number"
+              min={1}
+              value={amountInput}
+              onChange={(event) => {
+                setAmountInput(event.target.value);
+              }}
+              aria-label={lang === "hi" ? "अन्य राशि" : "Custom amount"}
+              placeholder="1100"
+              className="min-h-10 w-32 rounded-full border border-line bg-white px-4 text-[13.5px] font-medium text-ink outline-none transition-colors focus:border-saffron-deep focus:ring-2 focus:ring-gold/30"
+            />
+          </div>
+        </div>
+
+        <label className="block" htmlFor="purpose">
+          <span className="mb-1.5 block text-[13px] font-semibold text-maroon">
+            {lang === "hi" ? "दान का उद्देश्य" : "Purpose of Donation"}
+          </span>
+          <select
+            id="purpose"
+            value={purposeValue}
+            onChange={(event) => {
+              setPurposeValue(event.target.value);
+            }}
+            className="min-h-11 w-full rounded-xl border border-line bg-white/95 px-4 text-[13.5px] text-ink outline-none transition-colors focus:border-saffron-deep focus:ring-2 focus:ring-gold/25"
+          >
+            {purposeOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label[lang]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </fieldset>}
+
+      {!receipt && !notice &&
       <div className="space-y-6 lg:col-span-1 print:hidden">
         {/* Card 1: UPI */}
         <div className="rounded-3xl border border-line/90 bg-cream-light p-6 shadow-soft">
@@ -341,35 +341,16 @@ export function DonationHub({
           </div>
 
           <div className="mt-4 rounded-2xl border border-line bg-white p-5 text-center shadow-inner">
-            <img
-              src={qrFallback ? "/images/upi-qr-default.png" : qrUrl}
-              onError={() => {
-                if (!qrFallback) setQrFallback(true);
-              }}
-              alt={
-                lang === "hi"
-                  ? `${ASHRAM_UPI_ID} के लिए UPI QR कोड`
-                  : `UPI QR for ${ASHRAM_UPI_ID}`
-              }
-              width={200}
-              height={200}
-              className="mx-auto h-44 w-44 object-contain"
-            />
-            <p className="mt-3 text-[12px] leading-5 text-muted">
-              {qrFallback && !isDefaultQrState
-                ? lang === "hi"
-                  ? `आधिकारिक आश्रम QR कोड प्रदर्शित है — कृपया अपने UPI ऐप में ${formatInr(activeAmount)} दर्ज करें।`
-                  : `Official Ashram QR shown — please enter ${formatInr(activeAmount)} in your UPI app.`
-                : lang === "hi"
-                  ? `किसी भी UPI ऐप से ${formatInr(activeAmount)} का भुगतान करने के लिए स्कैन करें`
-                  : `Scan to pay ${formatInr(activeAmount)} via any UPI app`}
-            </p>
+            {activeAmount > 0 ? <>
+            <QRCodeSVG value={upiDeepLink} size={200} marginSize={4} className="mx-auto max-w-full" title={"UPI " + formatInr(activeAmount)} />
+            <p className="mt-3 text-sm text-muted">{hi ? "स्कैन करें" : "Scan to pay"} · {formatInr(activeAmount)}</p>
             <a
               href={upiDeepLink}
               className="mt-3 inline-flex items-center justify-center rounded-full border border-gold/50 bg-cream px-4 py-1.5 text-[11px] font-medium text-maroon transition-colors hover:border-maroon hover:bg-cream-deep sm:hidden"
             >
               {lang === "hi" ? "UPI ऐप में खोलें" : "Open in UPI App"}
             </a>
+            </> : <p>{hi ? "पहले सही राशि भरें" : "Enter a valid amount first"}</p>}
           </div>
         </div>
 
@@ -411,10 +392,9 @@ export function DonationHub({
             ))}
           </dl>
         </div>
-      </div>
+      </div>}
 
-      {/* Right column: Make an Offering + Instant Printable Receipt */}
-      <div className="lg:col-span-2 print:w-full">
+      <div className={receipt || notice ? "lg:col-span-3 print:w-full" : "lg:col-span-2 print:w-full"}>
         <div className="relative overflow-hidden rounded-3xl border border-line/90 bg-gradient-to-br from-[#FFF9EE] via-[#FDF2DE] to-[#F9E8CE] p-6 shadow-card print:border-0 print:bg-none print:p-0 print:shadow-none sm:p-8">
           <div className="flex items-start gap-4 print:hidden">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-saffron to-maroon text-white shadow-sm">
@@ -434,10 +414,10 @@ export function DonationHub({
                 {receipt
                   ? lang === "hi"
                     ? "आप अपनी रिकॉर्ड सुरक्षा के लिए इस रसीद को प्रिंट या सेव कर सकते हैं।"
-                    : "Please print or save this instant acknowledgement for your records."
+                    : "Print or save this verified receipt."
                   : lang === "hi"
-                    ? "सबमिट करने पर तुरंत रसीद प्राप्त होगी"
-                    : "A receipt will be generated instantly on submission"}
+                    ? "भुगतान के बाद UTR दर्ज करें। सत्यापन के बाद रसीद मिलेगी।"
+                    : "Submit your UTR after paying. Receipts are issued after verification."}
               </p>
             </div>
           </div>
@@ -453,7 +433,7 @@ export function DonationHub({
                     {ASHRAM_PAYEE_NAME}
                   </p>
                   <p className="mt-1 font-heading text-lg font-semibold text-maroon">
-                    {lang === "hi" ? "रसीद संख्या" : "Receipt No."}: {receipt.receiptNumber}
+                    {lang === "hi" ? "रसीद संख्या" : "Receipt No."}: <span className="break-all">{receipt.receiptNumber}</span>
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3f7b56]/30 bg-[#f2f8f3] px-3.5 py-1 text-[12px] font-medium text-[#2f5c40]">
@@ -467,7 +447,7 @@ export function DonationHub({
                   <dt className="text-[11px] uppercase tracking-[0.14em] text-muted">
                     {lang === "hi" ? "दानदाता का नाम" : "Donor Name"}
                   </dt>
-                  <dd className="mt-1 font-semibold text-maroon">{receipt.name}</dd>
+                  <dd className="mt-1 break-words font-semibold text-maroon">{receipt.name}</dd>
                 </div>
                 <div>
                   <dt className="text-[11px] uppercase tracking-[0.14em] text-muted">
@@ -507,17 +487,6 @@ export function DonationHub({
                 </div>
               </dl>
 
-              {receipt.thankYouEmailSent ? (
-                <p className="rounded-xl border border-[#3f7b56]/25 bg-[#f2f8f3] px-4 py-3 text-[12.5px] text-[#2f5c40]">
-                  {lang === "hi"
-                    ? `आपकी ईमेल (${receipt.email}) पर भी सेवा धन्यवाद व रसीद विवरण भेज दिया गया है।`
-                    : `A thank-you & receipt confirmation email has been sent to ${receipt.email}.`}
-                </p>
-              ) : receipt.emailNote ? (
-                <p className="rounded-xl border border-gold/45 bg-cream px-4 py-3 text-[12.5px] text-maroon">
-                  {receipt.emailNote}
-                </p>
-              ) : null}
 
               <div className="flex flex-wrap items-center gap-3 pt-2 print:hidden">
                 <button
@@ -539,46 +508,8 @@ export function DonationHub({
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="mt-7 space-y-5" noValidate>
-              {/* Amount selector */}
-              <div>
-                <p className="mb-2.5 text-[13px] font-semibold text-maroon">
-                  {lang === "hi" ? "राशि (₹)" : "Amount (₹)"}
-                </p>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {PRESET_AMOUNTS.map((preset) => {
-                    const selected = activeAmount === preset;
-                    return (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => handlePresetClick(preset)}
-                        aria-pressed={selected}
-                        className={
-                          selected
-                            ? "min-h-10 rounded-full bg-maroon px-4 text-[13.5px] font-semibold text-cream shadow-sm transition-all"
-                            : "min-h-10 rounded-full border border-line bg-cream-light px-4 text-[13.5px] font-medium text-ink transition-colors hover:border-gold hover:bg-cream"
-                        }
-                      >
-                        {formatInr(preset)}
-                      </button>
-                    );
-                  })}
-                  <input
-                    type="number"
-                    min={1}
-                    value={amountInput}
-                    onChange={(event) => {
-                      setAmountInput(event.target.value);
-                      setQrFallback(false);
-                    }}
-                    aria-label={lang === "hi" ? "अन्य राशि" : "Custom amount"}
-                    placeholder="1100"
-                    className="min-h-10 w-32 rounded-full border border-line bg-white px-4 text-[13.5px] font-medium text-ink outline-none transition-colors focus:border-saffron-deep focus:ring-2 focus:ring-gold/30"
-                  />
-                </div>
-              </div>
-
+            <form onSubmit={(event) => { event.preventDefault(); void send(false); }} className="mt-7 space-y-5" noValidate>
+              <fieldset disabled={status === "sending"} className="min-w-0 space-y-5">
               {/* Donor inputs */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block" htmlFor="dname">
@@ -615,7 +546,7 @@ export function DonationHub({
                         : undefined
                     }
                     value={email}
-                    onChange={(event) => setEmail(event.target.value)}
+                    onChange={(event) => { setEmail(event.target.value); setNotice(""); }}
                     placeholder="you@example.com"
                     className="min-h-11 w-full rounded-xl border border-line bg-white/95 px-4 text-[13.5px] text-ink outline-none transition-colors placeholder:text-muted/55 focus:border-saffron-deep focus:ring-2 focus:ring-gold/25"
                   />
@@ -657,27 +588,15 @@ export function DonationHub({
                 </label>
               </div>
 
-              <label className="block" htmlFor="purpose">
-                <span className="mb-1.5 block text-[13px] font-semibold text-maroon">
-                  {lang === "hi" ? "दान का उद्देश्य" : "Purpose of Donation"}
-                </span>
-                <select
-                  id="purpose"
-                  value={purposeValue}
-                  onChange={(event) => {
-                    setPurposeValue(event.target.value);
-                    setQrFallback(false);
-                  }}
-                  className="min-h-11 w-full rounded-xl border border-line bg-white/95 px-4 text-[13.5px] text-ink outline-none transition-colors focus:border-saffron-deep focus:ring-2 focus:ring-gold/25"
-                >
-                  {purposeOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label[lang]}
-                    </option>
-                  ))}
-                </select>
+              <label className="block text-sm font-medium text-maroon">
+                {hi ? "बैंक संदर्भ संख्या (UTR)" : "Bank reference (UTR)"}
+                <input required maxLength={35} value={utr} onChange={e => { setUtr(e.target.value); setNotice(""); }}
+                  className="mt-2 block min-h-11 w-full rounded-xl border border-line bg-white px-4" />
               </label>
-
+              <button type="button" onClick={() => void send(true)} className="min-h-11 text-sm font-semibold text-maroon underline">
+                {hi ? "ईमेल व UTR से स्थिति / रसीद देखें" : "Check status or get receipt with email and UTR"}
+              </button>
+              {notice && <p role="status" className="rounded-xl bg-cream p-4 text-maroon">{notice}</p>}
               {status === "error" && errorMessage && (
                 <p
                   role="alert"
@@ -690,29 +609,26 @@ export function DonationHub({
               <div className="pt-1">
                 <button
                   type="submit"
-                  disabled={status === "sending"}
+                  disabled={status === "sending" || Boolean(notice)}
                   className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-saffron via-[#b5451d] to-maroon px-6 text-[14.5px] font-semibold text-white shadow-gold transition-all hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-75"
                 >
                   {status === "sending" ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} />
-                      {lang === "hi" ? "रसीद तैयार की जा रही है…" : "Generating Receipt…"}
+                      {hi ? "कृपया प्रतीक्षा करें…" : "Please wait…"}
                     </>
                   ) : (
                     <>
                       <Heart className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                      {lang === "hi"
-                        ? `आगे बढ़ें व रसीद प्राप्त करें · ${formatInr(activeAmount)}`
-                        : `Proceed & Get Receipt · ${formatInr(activeAmount)}`}
+                      {hi ? "सत्यापन के लिए भेजें" : "Submit for verification"}
                     </>
                   )}
                 </button>
                 <p className="mt-3 text-center text-[12px] leading-5 text-muted">
-                  {lang === "hi"
-                    ? "बाईं ओर दिए गए UPI या बैंक ट्रांसफर विवरण से भुगतान पूर्ण करें। सबमिट करते ही तुरंत रसीद बन जाएगी — कृपया अपने रिकॉर्ड के लिए इसे प्रिंट या सेव कर लें।"
-                    : "Complete payment via UPI or bank transfer using the details on the left. Your receipt is generated instantly — please print or save it for your records."}
+                  {hi ? "भुगतान के बाद ही विवरण भेजें।" : "Submit only after completing your transfer."}
                 </p>
               </div>
+              </fieldset>
             </form>
           )}
         </div>

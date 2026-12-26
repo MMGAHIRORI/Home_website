@@ -7,6 +7,8 @@ export const revalidate = 60;
 
 const staticPaths = [
   "/",
+  "/daily-darshan",
+  "/seva",
   "/about",
   "/mahant-ji",
   "/spiritual-head",
@@ -27,7 +29,7 @@ function entriesForPath(path: string, priority: number): MetadataRoute.Sitemap {
     en: `${siteUrl}/en${clean}`,
     "x-default": `${siteUrl}/hi${clean}`,
   };
-  const changeFrequency = path === "/" ? ("weekly" as const) : ("monthly" as const);
+  const changeFrequency = path === "/daily-darshan" ? ("daily" as const) : path === "/" ? ("weekly" as const) : ("monthly" as const);
 
   return [
     {

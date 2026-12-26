@@ -23,6 +23,7 @@ export function formatDate(
   const date = new Date(dateISO);
   if (Number.isNaN(date.getTime())) return null;
   return new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", {
+    timeZone: "Asia/Kolkata",
     day: "numeric",
     month: "long",
     year: "numeric",

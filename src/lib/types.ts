@@ -74,6 +74,7 @@ export interface AshramEvent {
   image?: string;
   imageAlt?: Localized;
   status: EventStatus;
+  registrationOpen?: boolean;
   featured?: boolean;
 }
 
@@ -96,6 +97,11 @@ export interface SiteSettings {
   whatsappHref: string;
   address: Localized;
   locationLine: Localized;
+  mapPin?: string;
+  darshan?: Localized;
+  aarti?: Localized;
+  routineAarti?: Localized;
+  aartiNote?: Localized;
   mapQuery: string;
   mapEmbedUrl: string;
   youtubeChannelId: string;

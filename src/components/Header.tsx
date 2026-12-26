@@ -5,6 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ChevronDown,
+  Home,
+  Flame,
+  Radio,
+  HeartHandshake,
   Languages,
   Mail,
   MapPin,
@@ -55,7 +59,7 @@ function LanguageSwitcher({
           hrefLang={code}
           aria-current={lang === code ? "page" : undefined}
           className={cn(
-            "ml-1 rounded-full px-2.5 py-1 text-[10px] font-medium tracking-wider transition-colors first:ml-1.5",
+            "ml-1 rounded-full px-3 py-1.5 text-xs font-medium tracking-wider transition-colors first:ml-1.5",
             lang === code
               ? compact
                 ? "bg-maroon text-cream"
@@ -83,8 +87,9 @@ export function Header({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [liveVisible, setLiveVisible] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
 
@@ -111,17 +116,55 @@ export function Header({
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Tab") return;
+      const targets = document.querySelectorAll<HTMLElement>("#mobile-navigation a[href], #mobile-navigation button");
+      const first = targets[0], last = targets[targets.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
     };
+    const wide = window.matchMedia("(min-width: 1280px)");
+    const closeOnDesktop = () => { if (wide.matches) setOpen(false); };
+    wide.addEventListener("change", closeOnDesktop);
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
+      wide.removeEventListener("change", closeOnDesktop);
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
 
   useEffect(() => {
     setOpen(false);
+    setLiveVisible(false);
   }, [pathname]);
+
+  useEffect(() => {
+    const broadcast = document.getElementById("live-katha");
+    if (!broadcast || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => setLiveVisible(entry.isIntersecting), {
+      rootMargin: "-15% 0px -60% 0px",
+    });
+    observer.observe(broadcast);
+    return () => observer.disconnect();
+  }, [pathname]);
+
+  const openMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
+    menuButtonRef.current = event.currentTarget;
+    setOpen(true);
+  };
+
+  const onBroadcast = pathname === localizedPath(lang, "/") && liveVisible;
+  const quickLinks = [
+    { path: "/", label: lang === "hi" ? "मुख्य पृष्ठ" : "Home", icon: Home },
+    { path: "/daily-darshan", label: lang === "hi" ? "दर्शन" : "Darshan", icon: Flame },
+    { path: "/#live-katha", label: lang === "hi" ? "लाइव" : "Live", icon: Radio },
+    { path: "/donate", label: lang === "hi" ? "दान" : "Donate", icon: HeartHandshake },
+  ];
 
   const isActive = (href: string, children?: { href: string }[]) => {
     if (href === "/") return pathname === localizedPath(lang);
@@ -134,7 +177,7 @@ export function Header({
     <>
       <div className="relative z-[60] border-b border-gold/20 bg-maroon-deep text-cream print:hidden">
         <div className="container-shell flex min-h-9 items-center justify-between gap-4 py-1.5">
-          <div className="flex min-w-0 items-center gap-4 text-[10px] sm:text-[11px]">
+          <div className="flex min-w-0 items-center gap-4 text-xs sm:text-[13px]">
             <span className="hidden items-center gap-1.5 text-cream/75 sm:inline-flex">
               <MapPin className="h-3 w-3 text-gold-light" aria-hidden="true" />
               {siteSettings.locationLine[lang]}
@@ -155,7 +198,8 @@ export function Header({
             </a>
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden text-[9px] uppercase tracking-[0.2em] text-cream/45 sm:inline">
+            <LanguageSwitcher lang={lang} pathname={pathname} />
+            <span className="hidden text-[10px] uppercase tracking-[0.16em] text-cream/75 lg:inline">
               {lang === "hi" ? "आधिकारिक वेबसाइट" : "Official website"}
             </span>
           </div>
@@ -168,7 +212,7 @@ export function Header({
           scrolled && "shadow-[0_12px_35px_-28px_rgba(74,28,28,0.55)]",
         )}
       >
-        <div className="container-shell flex min-h-[74px] items-center justify-between gap-5 py-2.5">
+        <div className="container-shell flex min-h-[64px] items-center justify-between gap-3 py-2 sm:min-h-[74px] sm:gap-5">
           <Logo lang={lang} />
 
           <nav
@@ -219,9 +263,6 @@ export function Header({
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <div className="hidden xl:block">
-              <LanguageSwitcher lang={lang} pathname={pathname} compact />
-            </div>
             <Link
               href={localizedPath(lang, "/contact")}
               className="hidden min-h-10 items-center whitespace-nowrap rounded-full border border-maroon bg-maroon px-4 text-[12px] font-medium tracking-wide text-cream transition-colors hover:border-maroon-deep hover:bg-maroon-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 lg:inline-flex"
@@ -229,9 +270,8 @@ export function Header({
               {lang === "hi" ? "दर्शन हेतु संपर्क" : "Plan a visit"}
             </Link>
             <button
-              ref={menuButtonRef}
               type="button"
-              onClick={() => setOpen(true)}
+              onClick={openMenu}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-maroon/20 text-maroon transition-colors hover:border-maroon/50 hover:bg-cream-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark xl:hidden"
               aria-label={ui.common.menu[lang]}
               aria-expanded={open}
@@ -243,9 +283,25 @@ export function Header({
         </div>
       </header>
 
+      <nav className="mobile-dock" aria-label={lang === "hi" ? "त्वरित विकल्प" : "Quick links"}>
+        {quickLinks.map(({ path, label, icon: Icon }) => {
+          const href = path === "/#live-katha" ? localizedPath(lang, "/") + "#live-katha" : localizedPath(lang, path);
+          return (
+            <Link key={path} href={href} aria-current={onBroadcast ? (path === "/#live-katha" ? "location" : undefined) : pathname === href ? "page" : undefined}>
+              <Icon aria-hidden size={22} strokeWidth={1.75} />
+              {label}
+            </Link>
+          );
+        })}
+        <button type="button" onClick={openMenu} aria-expanded={open} aria-controls="mobile-navigation">
+          <Menu size={22} strokeWidth={1.75} aria-hidden />
+          {lang === "hi" ? "मेन्यू" : "Menu"}
+        </button>
+      </nav>
       {open && (
         <div
           id="mobile-navigation"
+          onClick={event => { if ((event.target as Element).closest("a")) setOpen(false); }}
           className="fixed inset-0 z-[90] flex flex-col bg-cream print:hidden xl:hidden"
           role="dialog"
           aria-modal="true"

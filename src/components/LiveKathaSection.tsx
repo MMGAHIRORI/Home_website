@@ -1,3 +1,4 @@
+import { Countdown, RecordingArchive } from "./BroadcastTools";
 import Image from "next/image";
 import {
   ArrowUpRight,
@@ -148,7 +149,7 @@ export function LiveKathaSection({
               ) : (
                 <>
                   <Radio className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
-                  {section.eyebrow[lang]}
+                  {nextUp ? (lang === "hi" ? "आगामी प्रसारण" : "Upcoming broadcast") : (lang === "hi" ? "अभी प्रसारण नहीं है" : "Currently offline")}
                 </>
               )}
             </span>
@@ -156,15 +157,16 @@ export function LiveKathaSection({
               id={titleId}
               className="mt-4 text-balance font-heading text-2xl font-semibold leading-tight text-maroon sm:text-3xl lg:text-[2.1rem]"
             >
-              {data.live?.title[lang] ?? section.title[lang]}
+              {data.live?.title[lang] ?? nextUp?.title[lang] ?? section.title[lang]}
             </h2>
             <p className="mt-3 max-w-xl text-[13px] leading-7 text-muted">
               {data.live?.description[lang].join(" ") ||
-                section.description[lang]}
+                nextUp?.description[lang].join(" ") || (nextUp || isLive ? "" : section.description[lang])}
             </p>
-            {data.live?.speaker[lang] && (
+            {!isLive && nextUp?.scheduledAt && <Countdown target={nextUp.scheduledAt} lang={lang} />}
+            {(data.live ?? nextUp)?.speaker[lang] && (
               <p className="mt-2 text-[11px] font-medium text-saffron-deep">
-                {lang === "hi" ? "प्रवक्ता" : "Speaker"}: {data.live.speaker[lang]}
+                {lang === "hi" ? "प्रवक्ता" : "Speaker"}: {(data.live ?? nextUp)?.speaker[lang]}
               </p>
             )}
           </div>
@@ -181,9 +183,10 @@ export function LiveKathaSection({
                   ? lang === "hi"
                     ? "लाइव देखें"
                     : "Watch live"
-                  : section.ctaLabel[lang]}
+                  : nextUp?.streamUrl ? (lang === "hi" ? "प्रसारण पृष्ठ" : "Broadcast page") : section.ctaLabel[lang]}
               </ButtonLink>
             )}
+            {data.previous.length > 0 && <a className="guide-link !mt-0" href="#recordings">{lang === "hi" ? "पिछले प्रसारण" : "Recordings"}</a>}
             {youtubeUrl && (
               <a
                 href={youtubeUrl}
@@ -200,9 +203,9 @@ export function LiveKathaSection({
 
         <div className="mt-10 grid gap-5 lg:grid-cols-[1.55fr_0.85fr] lg:items-start">
           <div className="overflow-hidden rounded-3xl border border-gold/30 bg-maroon-deep p-2 shadow-soft">
-            <div className="relative aspect-video overflow-hidden rounded-2xl bg-maroon-deep">
+            <div className="relative aspect-video min-h-[290px] overflow-hidden rounded-2xl bg-maroon-deep">
               {data.live ? (
-                <LivePlayer
+                <LivePlayer key={data.live.id}
                   lang={lang}
                   title={data.live.title[lang]}
                   embedUrl={embedUrl}
@@ -329,69 +332,7 @@ export function LiveKathaSection({
           </div>
         </div>
 
-        {data.previous.length > 0 && (
-          <div className="mt-12">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-gold-dark">
-                  {lang === "hi" ? "पिछली कथाएँ" : "Previous kathas"}
-                </p>
-                <h3 className="mt-2 font-heading text-xl font-semibold text-maroon sm:text-2xl">
-                  {lang === "hi" ? "रिकॉर्डिंग में कथा श्रवण" : "Listen again in the recordings"}
-                </h3>
-              </div>
-            </div>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {data.previous.slice(0, 3).map((entry) => {
-                const href = entry.recordingUrl || entry.streamUrl;
-                if (!isSafeHttpsUrl(href)) return null;
-                const thumb =
-                  entry.thumbnailUrl ??
-                  youTubeThumbnailUrl(entry.recordingUrl) ??
-                  youTubeThumbnailUrl(entry.streamUrl);
-                return (
-                  <a
-                    key={entry.id}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group overflow-hidden rounded-2xl border border-line bg-cream-light transition-colors hover:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2"
-                  >
-                    <div className="relative aspect-video overflow-hidden bg-cream-deep">
-                      {thumb ? (
-                        <Image
-                          src={thumb}
-                          alt=""
-                          fill
-                          sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 30vw"
-                          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-maroon-deep font-heading text-2xl text-gold-light">
-                          ॐ
-                        </div>
-                      )}
-                      <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-maroon-deep/85 px-2.5 py-1 text-[9px] text-cream">
-                        <Play className="h-2.5 w-2.5" strokeWidth={2} aria-hidden="true" />
-                        {lang === "hi" ? "देखें" : "Watch"}
-                      </span>
-                    </div>
-                    <div className="p-4">
-                      <p className="text-[12px] font-medium leading-5 text-maroon">
-                        {entry.title[lang]}
-                      </p>
-                      <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-muted/70">
-                        <PlatformIcon platform={entry.platform} className="h-3 w-3" />
-                        {formatLiveSchedule(entry.scheduledAt, lang) ??
-                          platformLabel(entry.platform, lang)}
-                      </p>
-                    </div>
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        {data.previous.length > 0 && <RecordingArchive entries={data.previous} lang={lang} />}
       </div>
     </section>
   );

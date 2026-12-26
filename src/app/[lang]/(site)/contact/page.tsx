@@ -1,3 +1,4 @@
+import { VisitHours } from "@/components/VisitHours";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -73,6 +74,7 @@ export default async function ContactPage({
   return (
     <>
       <JsonLd data={[contactPageSchema, faqSchema(faqs)]} />
+      <VisitHours lang={lang} settings={siteSettings} />
       <PageHero
         lang={lang}
         eyebrow={contactPage.eyebrow[lang]}
@@ -216,7 +218,7 @@ export default async function ContactPage({
               }
             />
             <p className="mt-5 max-w-xl text-[12px] leading-7 text-muted">
-              {contactPage.mapNote[lang]}
+              {siteSettings.mapPin ? siteSettings.address[lang] : contactPage.mapNote[lang]}
             </p>
             <div className="mt-6 overflow-hidden rounded-2xl border border-gold/30 bg-cream-light p-1.5 shadow-soft">
               <iframe
@@ -229,7 +231,7 @@ export default async function ContactPage({
               />
             </div>
             <p className="mt-3 text-[10px] leading-5 text-muted/70">
-              {contactPage.directionsNote[lang]}
+              {siteSettings.mapPin ? contactPage.directionsNote[lang] : (lang === "hi" ? "यात्रा से पहले फोन पर स्थान की पुष्टि करें।" : "Call to confirm the location before travelling.")}
             </p>
           </div>
 

@@ -189,15 +189,16 @@ export function AdminApp({
     [configured, supabaseUrl, supabaseKey],
   );
   const localAdapter = useMemo(() => createLocalAdapter(seed), [seed]);
+  const [identity, setIdentity] = useState<{userId:string; role:AdminRole} | null>(null);
   const remoteAdapter = useMemo(
     () =>
       supabase
         ? createSupabaseAdapter(supabase, {
-            userId: initialUserId ?? null,
-            role: serverRole ?? null,
+            userId: initialUserId ?? identity?.userId ?? null,
+            role: serverRole ?? identity?.role ?? null,
           })
         : null,
-    [supabase, initialUserId, serverRole],
+    [supabase, initialUserId, serverRole, identity],
   );
 
   const [session, setSession] = useState<Session | null>(null);
@@ -233,7 +234,7 @@ export function AdminApp({
     setAuthError("");
     supabase
       .from("admin_users")
-      .select("user_id")
+      .select("user_id,role")
       .eq("user_id", session.user.id)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -243,6 +244,7 @@ export function AdminApp({
           setStage("error");
           return;
         }
+        setIdentity(data ? {userId:data.user_id, role:data.role} : null);
         setStage(data ? "ready" : "unauthorized");
       });
     return () => {

@@ -1,13 +1,12 @@
+import { BroadcastRefresh } from "@/components/BroadcastTools";
+import { DailyGuide } from "@/components/DailyGuide";
+import { AshramHero } from "@/components/AshramHero";
+import { VisitCta } from "@/components/VisitCta";
 import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
-  BookOpen,
   Check,
-  ChevronDown,
-  Flame,
-  HeartHandshake,
-  MapPin,
   Quote,
 } from "lucide-react";
 
@@ -21,7 +20,7 @@ import { Ornament } from "@/components/Ornament";
 import { SectionHeading } from "@/components/SectionHeading";
 import { ServiceCard } from "@/components/ServiceCard";
 import { SocialSection } from "@/components/SocialSection";
-import { VisitCta } from "@/components/VisitCta";
+import { VisitHours } from "@/components/VisitHours";
 import {
   getEvents,
   getGalleryItems,
@@ -66,11 +65,6 @@ export async function generateMetadata({
   });
 }
 
-const pillarIcons = {
-  flame: Flame,
-  book: BookOpen,
-  heart: HeartHandshake,
-};
 
 export default async function HomePage({
   params,
@@ -103,14 +97,14 @@ export default async function HomePage({
       : [];
 
   const featuredEvents = featuredEventsRaw
-    .filter((event) => event.status === "upcoming")
+    .filter((event) => event.status === "upcoming" && event.dateISO)
     .slice(0, 3);
   const featuredNews = featuredNewsRaw.slice(0, 3);
   const homeGallery = homeGalleryRaw
     .filter((item) => item.category !== "festivals")
     .slice(0, 3);
   const featuredServices = services.filter((service) =>
-    ["darshan", "puja", "yagya", "shivpuran-katha", "festivals", "bhandara"].includes(
+    ["darshan", "puja", "shivpuran-katha"].includes(
       service.slug,
     ),
   );
@@ -130,170 +124,41 @@ export default async function HomePage({
   return (
     <>
       <JsonLd data={webPageSchema} />
+      <BroadcastRefresh />
 
-      {/* ============ HERO ============ */}
-      <section className="relative overflow-hidden border-b border-line/80 bg-cream">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.55] [background:repeating-conic-gradient(from_0deg_at_86%_22%,rgba(214,166,79,0.13)_0deg_1deg,transparent_1deg_9deg)] [mask-image:radial-gradient(circle_at_86%_22%,black,transparent_46%)]"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -right-44 -top-44 h-[38rem] w-[38rem] rounded-full border border-gold/20"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -right-24 -top-24 h-[27rem] w-[27rem] rounded-full border border-gold/15"
-          aria-hidden="true"
-        />
-        <div className="pointer-events-none absolute inset-y-0 left-[4%] hidden w-px bg-gradient-to-b from-transparent via-gold/30 to-transparent lg:block" aria-hidden="true" />
-
-        <div className="container-shell relative grid items-center gap-14 pb-14 pt-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-16 lg:pb-24 lg:pt-20">
-          <div className="relative z-10">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.16em] text-saffron-deep">
-                <MapPin className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
-                {homePageData.eyebrow[lang]}
-              </span>
-              <span className="text-[11px] font-medium tracking-[0.12em] text-gold-dark">
-                {homePageData.sanskrit[lang]}
-              </span>
-            </div>
-
-            <h1 className="mt-7 max-w-3xl text-balance font-heading text-display-md font-semibold tracking-tight text-maroon sm:text-display-lg">
-              {homePageData.title[lang]}
-            </h1>
-
-            <p className="mt-6 max-w-2xl text-[15px] leading-8 text-muted sm:text-base">
-              {homePageData.subtitle[lang]}
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <ButtonLink
-                href={
-                  /^https?:\/\//i.test(homePageData.primaryCtaHref)
-                    ? homePageData.primaryCtaHref
-                    : localizedPath(lang, homePageData.primaryCtaHref)
-                }
-                external={/^https?:\/\//i.test(homePageData.primaryCtaHref)}
-                size="lg"
-                className="min-w-[9.5rem]"
-              >
-                {homePageData.primaryCta[lang]}
-              </ButtonLink>
-              <ButtonLink
-                href={localizedPath(lang, "/about")}
-                variant="secondary"
-                size="lg"
-                showArrow={false}
-              >
-                {homePageData.secondaryCta[lang]}
-              </ButtonLink>
-              <Link
-                href={
-                  /^https?:\/\//i.test(homePageData.tertiaryCtaHref)
-                    ? homePageData.tertiaryCtaHref
-                    : localizedPath(
-                        lang,
-                        homePageData.tertiaryCtaHref.startsWith("/")
-                          ? homePageData.tertiaryCtaHref
-                          : "/contact",
-                      )
-                }
-                className="group inline-flex min-h-12 items-center gap-2 px-2 text-[13px] font-medium text-maroon transition-colors hover:text-saffron-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-4"
-              >
-                {homePageData.tertiaryCta[lang]}
-                <ArrowRight className="h-4 w-4 text-gold-dark transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="mt-12 grid max-w-2xl grid-cols-1 gap-0 border-y border-line/80 sm:grid-cols-3">
-              {homePageData.pillars.map((pillar, index) => {
-                const Icon = pillarIcons[pillar.icon];
-                return (
-                  <div
-                    key={pillar.title.en}
-                    className={`flex items-start gap-3 py-4 sm:px-4 ${
-                      index > 0 ? "border-t border-line/70 sm:border-l sm:border-t-0" : ""
-                    }`}
-                  >
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-gold/10 text-saffron-deep">
-                      <Icon className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-[12px] font-semibold text-maroon">{pillar.title[lang]}</p>
-                      <p className="mt-1 text-[10px] leading-5 text-muted">{pillar.text[lang]}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="mt-7 flex items-center gap-3 text-[10px] uppercase tracking-[0.2em] text-muted/70">
-              <span className="h-px w-8 bg-gold/60" aria-hidden="true" />
-              {homePageData.scrollHint[lang]}
-              <ChevronDown className="h-3.5 w-3.5 text-gold-dark" strokeWidth={1.7} aria-hidden="true" />
-            </div>
-          </div>
-
-          <div className="relative mx-auto w-full max-w-[25rem] pb-4 sm:max-w-[28rem] lg:mr-4 lg:max-w-[30rem]">
-            <div
-              className="absolute -inset-4 arch-outline border border-gold/35 sm:-inset-6"
-              aria-hidden="true"
-            />
-            <div
-              className="absolute -right-2 top-8 hidden h-24 w-px bg-gradient-to-b from-transparent via-gold/70 to-transparent sm:block"
-              aria-hidden="true"
-            />
-            <div className="temple-arch relative overflow-hidden border-[6px] border-cream-light bg-cream-deep shadow-soft ring-1 ring-gold/40">
-              <div className="relative aspect-[4/5]">
-                <Image
-                  src={homePageData.heroImage}
-                  alt={homePageData.portraitAlt[lang] ?? (lang === "hi" ? "श्री बाबा भूतनाथ दरबार का पवित्र मंदिर" : "Shri Baba Bhuthnath Darbar — Sacred Temple")}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 90vw, 30rem"
-                  className="object-cover object-center"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-maroon-deep/85 via-maroon-deep/10 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
-                  <p className="text-[9px] font-medium uppercase tracking-[0.24em] text-gold-light">
-                    {homePageData.portraitLabel[lang] ?? (lang === "hi" ? "मुख्य मंदिर" : "Main Temple")}
-                  </p>
-                  <p className="mt-2 font-heading text-[20px] font-semibold leading-snug text-cream sm:text-[24px]">
-                    {homePageData.portraitCaption[lang] ?? (lang === "hi" ? "श्री बाबा भूतनाथ दरबार" : "Shri Baba Bhuthnath Darbar")}
-                  </p>
-                  <span className="mt-4 flex items-center gap-2 text-[10px] text-cream/60">
-                    <span className="h-px w-7 bg-gold/70" aria-hidden="true" />
-                    {lang === "hi" ? "अहिरोरी, हरदोई" : "Ahirori, Hardoi"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="absolute -left-3 top-10 flex h-16 w-16 items-center justify-center rounded-full border border-gold/50 bg-cream/95 text-maroon shadow-card backdrop-blur-sm sm:-left-6 sm:h-20 sm:w-20">
-              <span className="font-heading text-2xl sm:text-3xl" aria-hidden="true">ॐ</span>
-              <span className="absolute inset-1 rounded-full border border-gold/30" aria-hidden="true" />
-            </div>
-
-            <div className="absolute -right-2 bottom-10 hidden rotate-90 text-[9px] uppercase tracking-[0.34em] text-gold-dark/75 sm:block">
-              {lang === "hi" ? "सनातन • श्रद्धा • सेवा" : "Sanatan • Faith • Seva"}
-            </div>
-          </div>
-        </div>
-      </section>
-
+      <AshramHero lang={lang} home={homePageData} live={Boolean(liveKathaData.live)} event={featuredEvents[0]} />
+      <VisitHours lang={lang} settings={siteSettings} />
       {/* ============ LIVE KATHA ============ */}
       {(liveKathaData.live ||
         liveKathaData.upcoming.length > 0 ||
         liveKathaData.previous.length > 0 ||
-        homePageData.liveKatha.isLive) && (
+        homePageData.liveKatha.isLive) ? (
         <LiveKathaSection
           lang={lang}
           section={homePageData.liveKatha}
           data={liveKathaData}
           youtubeUrl={siteSettings.socials.youtube}
         />
+      ) : (
+        <section id="live-katha" className="broadcast-notice">
+          <div className="container-shell">
+            <h2>{lang === "hi" ? "लाइव कथा" : "Live Katha"}</h2>
+            <p>{lang === "hi" ? "अभी कोई प्रसारण नहीं चल रहा है।" : "There is no broadcast at the moment."}</p>
+            <Link href={localizedPath(lang, "/events")}>{lang === "hi" ? "कार्यक्रम देखें" : "View programmes"} <ArrowRight size={16} aria-hidden /></Link>
+          </div>
+        </section>
       )}
+
+      <DailyGuide lang={lang} settings={siteSettings} />
+
+      <section className="introduction container-shell">
+        <h2>{homePageData.secondaryCta[lang]}</h2>
+        <div>
+          <p>{homePageData.subtitle[lang]}</p>
+          <Link href={localizedPath(lang, "/about")}>{lang === "hi" ? "आश्रम का परिचय" : "Explore the Ashram"} <ArrowRight size={17} aria-hidden /></Link>
+          <Link href={/^https?:\/\//i.test(homePageData.tertiaryCtaHref) ? homePageData.tertiaryCtaHref : localizedPath(lang, homePageData.tertiaryCtaHref)}>{homePageData.tertiaryCta[lang]} <ArrowRight size={17} aria-hidden /></Link>
+        </div>
+      </section>
 
       {/* ============ LEADERSHIP ============ */}
       <section className="relative overflow-hidden bg-maroon-deep py-16 text-cream sm:py-24">
@@ -450,7 +315,11 @@ export default async function HomePage({
               <ServiceCard key={service.slug} lang={lang} service={service} index={index} />
             ))}
           </div>
-          <div className="mt-8 flex justify-center sm:hidden">
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <ButtonLink href={localizedPath(lang, "/seva")}>{lang === "hi" ? "पूजा एवं सेवा अनुरोध" : "Request puja or seva"}</ButtonLink>
+            <ButtonLink href={localizedPath(lang, "/seva?type=volunteer")} variant="secondary">{lang === "hi" ? "स्वयंसेवा से जुड़ें" : "Volunteer"}</ButtonLink>
+          </div>
+          <div className="mt-4 flex justify-center sm:hidden">
             <ButtonLink href={localizedPath(lang, "/services")} variant="secondary">
               {homePageData.services.link[lang]}
             </ButtonLink>
@@ -458,7 +327,7 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* ============ EVENTS ============ */}
+      {featuredEvents.length > 0 && (
       <section className="relative overflow-hidden border-b border-line/80 bg-cream-deep/45 py-16 sm:py-24" id="events">
         <div className="container-shell">
           <SectionHeading
@@ -468,29 +337,15 @@ export default async function HomePage({
             action={localizedPath(lang, "/events")}
             actionLabel={homePageData.events.link[lang]}
           />
-          {featuredEvents.length > 0 ? (
             <div className="mt-12 grid gap-4 lg:grid-cols-3">
               {featuredEvents.map((event, index) => (
                 <EventCard key={event.slug} lang={lang} event={event} featured={index === 0} />
               ))}
             </div>
-          ) : (
-            <div className="mt-12 rounded-3xl border border-dashed border-gold/40 bg-cream px-6 py-10 text-center">
-              <p className="text-sm text-muted">
-                {lang === "hi"
-                  ? "आगामी कार्यक्रमों की पुष्ट सूचना शीघ्र प्रकाशित की जाएगी।"
-                  : "Confirmed information about upcoming programmes will be published soon."}
-              </p>
-            </div>
-          )}
-          <p className="mt-7 flex items-center gap-2 text-[11px] text-muted/80">
-            <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
-            {ui.common.noFakeContent[lang]}
-          </p>
         </div>
-      </section>
+      </section>)}
 
-      {/* ============ GALLERY ============ */}
+      {homeGallery.length > 0 && (
       <section className="py-16 sm:py-24" id="gallery">
         <div className="container-shell">
           <SectionHeading
@@ -504,9 +359,9 @@ export default async function HomePage({
             <GalleryGrid lang={lang} items={homeGallery} preview limit={3} />
           </div>
         </div>
-      </section>
+      </section>)}
 
-      {/* ============ NEWS ============ */}
+      {featuredNews.length > 0 && (
       <section className="border-y border-line/80 bg-cream-deep/45 py-16 sm:py-24" id="news">
         <div className="container-shell">
           <SectionHeading
@@ -516,23 +371,13 @@ export default async function HomePage({
             action={localizedPath(lang, "/news")}
             actionLabel={homePageData.news.link[lang]}
           />
-          {featuredNews.length > 0 ? (
             <div className="mt-12 grid gap-4 lg:grid-cols-3">
               {featuredNews.map((item, index) => (
                 <NewsCard key={item.slug} lang={lang} item={item} featured={index === 0} />
               ))}
             </div>
-          ) : (
-            <div className="mt-12 rounded-3xl border border-dashed border-gold/40 bg-cream px-6 py-10 text-center">
-              <p className="text-sm text-muted">
-                {lang === "hi"
-                  ? "नवीनतम सूचनाएँ शीघ्र प्रकाशित की जाएँगी।"
-                  : "Latest announcements will be published soon."}
-              </p>
-            </div>
-          )}
         </div>
-      </section>
+      </section>)}
 
       {/* ============ SOCIAL ============ */}
       {siteSettings.socialSectionEnabled && (

@@ -33,8 +33,7 @@ export function Footer({
   siteSettings: SiteSettings;
 }) {
   const year = new Date().getFullYear();
-  const socialLinks = getSocialLinks(siteSettings);
-  const missingSocial = socialLinks.some((social) => !social.href);
+  const socialLinks = getSocialLinks(siteSettings).filter(link => link.href);
 
   return (
     <footer className="relative overflow-hidden bg-maroon-deep text-cream print:hidden">
@@ -58,18 +57,6 @@ export function Footer({
             <div className="mt-6 flex flex-wrap items-center gap-2">
               {socialLinks.map((social) => {
                 const Icon = iconMap[social.key];
-                if (!social.href) {
-                  return (
-                    <span
-                      key={social.key}
-                      className="inline-flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-full border border-cream/15 text-cream/30"
-                      title={`${social.label} — ${ui.common.officialLinksSoon[lang]}`}
-                      aria-label={`${social.label} — ${ui.common.officialLinksSoon[lang]}`}
-                    >
-                      <Icon className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
-                    </span>
-                  );
-                }
                 return (
                   <a
                     key={social.key}
@@ -84,11 +71,6 @@ export function Footer({
                 );
               })}
             </div>
-            {missingSocial && (
-              <p className="mt-3 max-w-xs text-[11px] leading-5 text-cream/65">
-                {ui.footer.socialSoon[lang]}
-              </p>
-            )}
           </div>
 
           <div>
@@ -103,6 +85,7 @@ export function Footer({
                 { href: "/gallery", label: { hi: "गैलरी", en: "Gallery" } },
                 { href: "/temples", label: { hi: "मंदिर", en: "Temples" } },
                 { href: "/news", label: { hi: "सूचनाएँ", en: "Announcements" } },
+                { href: "/seva", label: { hi: "पूजा एवं सेवा अनुरोध", en: "Puja & seva requests" } },
                 { href: "/donate", label: { hi: "सेवा एवं दान", en: "Seva & donation" } },
                 { href: "/contact", label: { hi: "संपर्क", en: "Contact" } },
               ].map((item) => (

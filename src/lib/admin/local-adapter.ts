@@ -11,6 +11,8 @@ function readStore(seed: AdminSeed): AdminSeed {
     if (!raw) return seed;
     const parsed = JSON.parse(raw) as Partial<AdminSeed>;
     return {
+      daily_darshan: Array.isArray(parsed.daily_darshan) ? parsed.daily_darshan : [],
+      aarti_schedule: Array.isArray(parsed.aarti_schedule) ? parsed.aarti_schedule : [],
       events: Array.isArray(parsed.events) ? (parsed.events as AdminRow[]) : seed.events,
       news: Array.isArray(parsed.news) ? (parsed.news as AdminRow[]) : seed.news,
       gallery: Array.isArray(parsed.gallery) ? (parsed.gallery as AdminRow[]) : seed.gallery,
@@ -21,6 +23,8 @@ function readStore(seed: AdminSeed): AdminSeed {
       temples: Array.isArray(parsed.temples) ? (parsed.temples as AdminRow[]) : seed.temples,
       donations: Array.isArray(parsed.donations) ? (parsed.donations as AdminRow[]) : seed.donations,
       about: Array.isArray(parsed.about) ? (parsed.about as AdminRow[]) : seed.about,
+      seva_requests: [],
+      event_registrations: [],
       contact_messages: Array.isArray(parsed.contact_messages) ? (parsed.contact_messages as AdminRow[]) : seed.contact_messages,
       donation_inquiries: Array.isArray(parsed.donation_inquiries) ? (parsed.donation_inquiries as AdminRow[]) : seed.donation_inquiries,
     };
@@ -36,6 +40,7 @@ function writeStore(store: AdminSeed) {
 
 function seedKeyToCollection(key: string): keyof AdminSeed | null {
   if (
+    key === "daily_darshan" || key === "aarti_schedule" ||
     key === "events" ||
     key === "news" ||
     key === "gallery" ||
@@ -46,6 +51,8 @@ function seedKeyToCollection(key: string): keyof AdminSeed | null {
     key === "temples" ||
     key === "donations" ||
     key === "about" ||
+    key === "seva_requests" ||
+    key === "event_registrations" ||
     key === "contact_messages" ||
     key === "donation_inquiries"
   ) {
@@ -73,6 +80,10 @@ export function createLocalAdapter(seed: AdminSeed): AdminAdapter {
         typeof row.id === "number"
           ? row.id
           : `local-${collection.key}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      if (rows.some(other => other.id !== id && (
+        (key === "daily_darshan" && other.day === row.day && other.session === row.session) ||
+        (key === "aarti_schedule" && other.weekday === row.weekday && other.day === row.day)
+      ))) throw new Error("This slot already exists. Edit the existing entry.");
       const nextRow = { ...row, id };
       const index = rows.findIndex((candidate) => candidate.id === id);
       if (index >= 0) {

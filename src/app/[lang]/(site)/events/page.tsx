@@ -1,4 +1,5 @@
-import Image from "next/image";
+import { ProgrammeCalendar } from "@/components/ProgrammeCalendar";
+import { indiaDay } from "@/lib/daily";
 import Link from "next/link";
 import {
   CalendarClock,
@@ -52,7 +53,8 @@ export default async function EventsPage({
   const lang = assertLang(rawLang);
   const siteSettings = await getSiteSettings(lang);
   const allEvents = await getEvents(lang);
-  const upcoming = allEvents.filter((event) => event.status === "upcoming");
+  const upcoming = allEvents.filter(event => event.status === "upcoming" && event.dateISO);
+  const tentative = allEvents.filter(event => event.status === "upcoming" && !event.dateISO);
   const pastEvents = allEvents.filter((event) => event.status === "past");
 
   const collectionSchema = {
@@ -89,21 +91,10 @@ export default async function EventsPage({
 
       <section className="py-10 sm:py-14">
         <div className="container-shell">
-          <div className="mb-8 overflow-hidden rounded-3xl border border-gold/30 bg-cream-light p-2 shadow-soft sm:mb-10">
-            <Image
-              src="/images/events-banner.webp"
-              alt={
-                lang === "hi"
-                  ? "महर्षि मंगल गिरि आश्रम, अहिरोरी — उत्सव एवं कार्यक्रम बैनर"
-                  : "Maharshi Mangal Giri Ashram, Ahirori — Festivals & Events banner"
-              }
-              width={1024}
-              height={576}
-              priority
-              sizes="(max-width: 1280px) 95vw, 75rem"
-              className="h-auto w-full rounded-2xl"
-            />
-          </div>
+          <ProgrammeCalendar lang={lang} today={indiaDay()} entries={allEvents.flatMap(event =>
+            event.dateISO ? [{day:event.dateISO.slice(0,10), title:event.title[lang], slug:event.slug,
+              open:Boolean(event.registrationOpen && event.status === "upcoming"), upcoming:event.status === "upcoming"}] : []
+          )} />
 
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gold/35 bg-gold/[0.07] px-5 py-4">
             <p className="flex items-start gap-3 text-[11px] leading-6 text-muted">
@@ -155,6 +146,17 @@ export default async function EventsPage({
               </div>
             )}
           </div>
+
+          {tentative.length > 0 && (
+            <details className="mt-10 rounded-2xl border border-line bg-cream-light p-5">
+              <summary className="cursor-pointer font-heading text-xl font-semibold text-maroon">
+                {lang === "hi" ? "तिथि की पुष्टि बाकी है" : "Awaiting confirmed dates"} ({tentative.length})
+              </summary>
+              <div className="mt-5 grid gap-4 lg:grid-cols-3">
+                {tentative.map(event => <EventCard key={event.slug} event={event} lang={lang} />)}
+              </div>
+            </details>
+          )}
 
           <div className="mt-16">
             <h2 className="font-heading text-2xl font-semibold text-maroon">

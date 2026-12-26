@@ -42,7 +42,7 @@ export function FloatingActions({
       : "Namaste, I would like information about Maharshi Mangal Giri Ashram.";
 
   return (
-    <div className="fixed bottom-5 right-4 z-40 flex flex-col items-end gap-2.5 print:hidden sm:bottom-7 sm:right-6">
+    <div className="site-floats fixed bottom-5 right-4 z-40 flex flex-col items-end gap-2.5 print:hidden sm:bottom-7 sm:right-6">
       <a
         href={`${siteSettings.whatsappHref}?text=${encodeURIComponent(whatsappMessage)}`}
         target="_blank"

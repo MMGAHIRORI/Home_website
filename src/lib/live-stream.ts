@@ -310,3 +310,10 @@ export function isFutureDate(value: string | null): boolean {
   const time = new Date(value).getTime();
   return Number.isFinite(time) && time > Date.now();
 }
+
+export function countdown(target: string, now: number) {
+  const total = Math.ceil((Date.parse(target)-now)/1000);
+  if (!Number.isFinite(total) || total <= 0) return null;
+  const digits = [Math.floor(total/3600)%24, Math.floor(total/60)%60, total%60];
+  return {days:Math.floor(total/86400), clock:digits.map(n=>String(n).padStart(2,"0")).join(":")};
+}

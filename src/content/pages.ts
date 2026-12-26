@@ -181,12 +181,12 @@ export const homePage = {
       hi: [
         "UPI (Q482320059@ybl) और QR कोड द्वारा सरल सहयोग",
         "आधिकारिक स्टेट बैंक खाता एवं IFSC विवरण उपलब्ध",
-        "सबमिट करने पर तुरंत रसीद प्राप्त करने की सुविधा",
+        "भुगतान सत्यापन के बाद रसीद",
       ],
       en: [
         "Simple seva offering via official UPI (Q482320059@ybl) & QR code",
         "Official State Bank of India account & IFSC details available",
-        "Instant seva receipt generation on submission",
+        "Receipt after payment verification",
       ],
     } satisfies Localized<string[]>,
     primaryCta: { hi: "सेवा के बारे में जानें", en: "Learn about seva" } satisfies Text,
@@ -571,8 +571,8 @@ export const donatePage = {
     en: "An opportunity to participate in seva",
   } satisfies Text,
   description: {
-    hi: "भंडारा, अन्नदान, उत्सव और आश्रम की सेवा-गतिविधियों में आधिकारिक UPI या बैंक ट्रांसफर द्वारा सहयोग करें और तुरंत रसीद प्राप्त करें।",
-    en: "Support bhandara, annadan, festivals and the Ashram's seva activities via official UPI or bank transfer and receive an instant receipt.",
+    hi: "भंडारा, अन्नदान, उत्सव और आश्रम की सेवा में UPI या बैंक ट्रांसफर द्वारा सहयोग करें।",
+    en: "Support bhandara, annadan, festivals and Ashram seva by UPI or bank transfer.",
   } satisfies Text,
   intro: {
     title: {
@@ -582,11 +582,11 @@ export const donatePage = {
     paragraphs: {
       hi: [
         "सनातन परंपरा में दान और सेवा का अर्थ केवल सहयोग नहीं, बल्कि समर्पण और सहभाव का अभ्यास है। आश्रम में भंडारा, अन्नदान एवं धार्मिक आयोजनों के माध्यम से सेवा-भाव को जीवंत रखा जाता है।",
-        "आश्रम के आधिकारिक UPI (Q482320059@ybl), QR कोड अथवा स्टेट बैंक ऑफ इंडिया खाता (00000044399226357, IFSC: SBIN0000649) के माध्यम से सेवा सहयोग अर्पित करें और अपनी तुरंत रसीद प्राप्त करें।",
+        "भुगतान के बाद बैंक संदर्भ संख्या (UTR) दर्ज करें। सत्यापन के बाद रसीद देखें।",
       ],
       en: [
         "In Sanatan tradition, giving and seva are not only acts of support; they are a practice of surrender and fellowship. The Ashram keeps this spirit alive through bhandara, annadan and religious gatherings.",
-        "Offer your seva support through the official Ashram UPI (Q482320059@ybl), QR code or State Bank of India account (00000044399226357, IFSC: SBIN0000649) and generate your instant receipt.",
+        "After transferring, submit your bank reference (UTR). Check back for your verified receipt.",
       ],
     } satisfies Localized<string[]>,
   },
@@ -608,13 +608,13 @@ export const donatePage = {
     steps: {
       hi: [
         "दान पृष्ठ पर राशि व सेवा का उद्देश्य चुनें और UPI QR या बैंक ट्रांसफर से भुगतान करें।",
-        "अपना नाम, ईमेल और विवरण भरकर 'आगे बढ़ें व रसीद प्राप्त करें' पर क्लिक करें।",
-        "तुरंत प्राप्त हुई रसीद को अपने रिकॉर्ड के लिए प्रिंट या सेव कर लें।",
+        "अपना नाम, ईमेल और बैंक संदर्भ संख्या (UTR) सत्यापन हेतु भेजें।",
+        "सत्यापन के बाद ईमेल और UTR से रसीद देखें और सेव करें।",
       ],
       en: [
         "Select your offering amount and purpose on the Donation page and pay via UPI QR or Bank Transfer.",
-        "Fill in your name, email and details, then click 'Proceed & Get Receipt'.",
-        "Print or save the instant acknowledgement receipt for your records.",
+        "Submit your name, email and bank reference (UTR) for verification.",
+        "Use the same email and UTR to check status and save your verified receipt.",
       ],
     } satisfies Localized<string[]>,
   },
@@ -632,8 +632,8 @@ export const privacyPage = {
   eyebrow: { hi: "गोपनीयता", en: "Privacy" } satisfies Text,
   title: { hi: "गोपनीयता नीति", en: "Privacy policy" } satisfies Text,
   description: {
-    hi: "यह नीति बताती है कि महर्षि मंगल गिरि आश्रम की वेबसाइट संपर्क एवं सेवा दान रसीद फ़ॉर्म के माध्यम से दी गई जानकारी का उपयोग कैसे करती है।",
-    en: "This policy explains how the Maharshi Mangal Giri Ashram website uses information submitted through the contact and seva offering forms.",
+    hi: "यह नीति बताती है कि महर्षि मंगल गिरि आश्रम की वेबसाइट संपर्क, पंजीकरण एवं सेवा दान रसीद फ़ॉर्म के माध्यम से दी गई जानकारी का उपयोग कैसे करती है।",
+    en: "This policy explains how the Maharshi Mangal Giri Ashram website uses information submitted through the contact, registration and seva offering forms.",
   } satisfies Text,
   sections: [
     {
@@ -641,6 +641,20 @@ export const privacyPage = {
       text: {
         hi: "संपर्क एवं सेवा-दान फ़ॉर्म के माध्यम से आपका नाम, ईमेल पता, वैकल्पिक फोन नंबर, विषय/सेवा उद्देश्य, राशि और संदेश प्राप्त हो सकता है। इसके अतिरिक्त तकनीकी रूप से आवश्यक सर्वर लॉग अथवा विश्लेषण डेटा एकत्र हो सकता है, यदि Google Analytics कॉन्फ़िगर किया गया हो।",
         en: "Through the contact and seva offering forms, we may receive your name, email address, optional phone number, subject/purpose, offering amount and message. Technical server logs or analytics data may also be collected if Google Analytics is configured.",
+      } satisfies Text,
+    },
+    {
+      title: {hi:"पूजा एवं सेवा अनुरोध",en:"Puja and seva requests"} satisfies Text,
+      text: {
+        hi:"आश्रम के अधिकृत प्रशासक नाम, मोबाइल नंबर, तिथि, सेवा, उपलब्धता तथा स्वेच्छा से दिए गए संकल्प और गोत्र का उपयोग अनुरोध की समीक्षा, संपर्क और आयोजन के लिए करते हैं। अपनी संदर्भ संख्या निजी रखें। जानकारी बदलने या हटाने के लिए आश्रम से संपर्क करें।",
+        en:"Authorised Ashram administrators use your name, phone, requested service and dates, availability and optional Sankalp and gotra details to review and arrange your request. Keep your reference private. Contact the Ashram to request corrections or removal.",
+      } satisfies Text,
+    },
+    {
+      title: {hi:"कार्यक्रम पंजीकरण", en:"Programme registration"} satisfies Text,
+      text: {
+        hi:"आश्रम के अधिकृत प्रशासक आपका नाम, मोबाइल नंबर, भाषा, कार्यक्रम की तिथि और सदस्यों की संख्या पंजीकरण की समीक्षा और आपसे संपर्क के लिए उपयोग करते हैं। बदलाव या रद्द करने के लिए आश्रम से संपर्क करें।",
+        en:"Authorised Ashram administrators use your name, mobile number, language, programme date and group size to review your request and call you about attendance. Contact the Ashram for changes or cancellations.",
       } satisfies Text,
     },
     {

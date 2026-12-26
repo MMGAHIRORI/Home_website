@@ -1,3 +1,4 @@
+import { EventRegistration } from "@/components/EventRegistration";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -108,7 +109,7 @@ export default async function EventDetailPage({
               </span>
             </div>
 
-            <div className="mt-7 rounded-2xl border border-gold/35 bg-gold/[0.07] p-5">
+            {!date && <div className="mt-7 rounded-2xl border border-gold/35 bg-gold/[0.07] p-5">
               <div className="flex items-start gap-3">
                 <CalendarClock
                   className="mt-0.5 h-4 w-4 shrink-0 text-gold-dark"
@@ -121,7 +122,7 @@ export default async function EventDetailPage({
                     : "Please confirm the final date and time of this programme with the Ashram. Do not treat any unconfirmed date as final."}
                 </p>
               </div>
-            </div>
+            </div>}
 
             <div className="prose-ashram mt-8">
               {event.description[lang].map((paragraph) => (
@@ -129,6 +130,9 @@ export default async function EventDetailPage({
               ))}
             </div>
 
+            {event.registrationOpen && event.dateISO && event.status === "upcoming" && (
+              <EventRegistration key={event.slug + event.dateISO} lang={lang} slug={event.slug} day={event.dateISO} />
+            )}
             <div className="mt-7 border-y border-line py-4">
               <ShareButtons
                 lang={lang}

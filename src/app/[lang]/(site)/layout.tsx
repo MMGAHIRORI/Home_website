@@ -1,3 +1,4 @@
+import "../../visitor.css";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 
@@ -43,7 +44,7 @@ export default async function SiteLayout({
   });
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="visitor-site flex min-h-screen flex-col">
       <Header lang={lang} siteSettings={siteSettings} items={resolvedNavItems} />
       <main id="main" className="flex-1">
         {children}

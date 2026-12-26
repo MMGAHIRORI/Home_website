@@ -4,6 +4,7 @@ export type AdminFieldType =
   | "url"
   | "textarea"
   | "lines"
+  | "time"
   | "date"
   | "datetime"
   | "select"
@@ -44,6 +45,47 @@ export interface AdminCollection {
 
 export const collections: AdminCollection[] = [
   {
+    key: "daily_darshan", table: "daily_darshan", label: "Daily Darshan", singular: "Darshan photo",
+    description: "Upload one genuine morning and one evening photo per day. Published future entries appear on their date in India. The image bucket itself is public.",
+    ownership: true, supportsCreate: true, supportsDelete: true,
+    listFields: [
+      {name: "day", label: "Date"}, {name: "session", label: "Session"},
+      {name: "caption_en", label: "Caption"}, {name: "published", label: "Published"},
+    ],
+    fields: [
+      {name: "day", label: "Photograph date (IST)", type: "date", required: true},
+      {name: "session", label: "Session", type: "select", required: true,
+        options: [{value: "morning", label: "Morning"}, {value: "evening", label: "Evening"}]},
+      {name: "src", label: "Darshan photograph", type: "image", required: true, wide: true},
+      {name: "caption_hi", label: "Caption in Hindi", type: "text"},
+      {name: "caption_en", label: "Caption in English", type: "text"},
+      {name: "published", label: "Published", type: "boolean"},
+    ],
+  },
+  {
+    key: "aarti_schedule", table: "aarti_schedule", label: "Aarti Schedule", singular: "Aarti schedule",
+    description: "Use one row per weekday. A date override replaces the entire day's routine. All times are in India Standard Time.",
+    ownership: true, supportsCreate: true, supportsDelete: true,
+    listFields: [
+      {name: "weekday", label: "Day (0 = Sunday)"}, {name: "day", label: "Override date"},
+      {name: "morning", label: "Morning"}, {name: "evening", label: "Evening"},
+      {name: "cancelled", label: "Cancelled"}, {name: "published", label: "Published"},
+    ],
+    fields: [
+      {name: "weekday", label: "Recurrence", type: "select", required: true, options: [
+        {value: "date", label: "One date only"},
+        ...["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((label,i) => ({label,value:String(i)})),
+      ]},
+      {name: "day", label: "Override date (leave blank for weekly times)", type: "date"},
+      {name: "morning", label: "Morning aarti (IST)", type: "time"},
+      {name: "evening", label: "Evening aarti (IST)", type: "time"},
+      {name: "cancelled", label: "No aarti on this day (clear both times)", type: "boolean"},
+      {name: "note_hi", label: "Special notice in Hindi", type: "text"},
+      {name: "note_en", label: "Special notice in English", type: "text"},
+      {name: "published", label: "Published", type: "boolean"},
+    ],
+  },
+  {
     key: "events",
     table: "events",
     label: "Events",
@@ -64,7 +106,8 @@ export const collections: AdminCollection[] = [
       { name: "summary_en", label: "Summary — English", type: "textarea", required: true },
       { name: "description_hi", label: "Description — Hindi", type: "lines", help: "One paragraph per line." },
       { name: "description_en", label: "Description — English", type: "lines", help: "One paragraph per line." },
-      { name: "date_iso", label: "Confirmed date", type: "date", help: "Leave blank until the Ashram confirms a date." },
+      { name: "registration_open", label: "Accept registration requests", type: "boolean", help: "For published upcoming events with a confirmed date. Close requests before the programme begins." },
+      { name: "date_iso", label: "Confirmed date", type: "date", help: "Leave blank for tentative programmes. Upcoming events move to past after this day (India time)." },
       { name: "date_note_hi", label: "Date note — Hindi", type: "text", placeholder: "तिथि की घोषणा शीघ्र" },
       { name: "date_note_en", label: "Date note — English", type: "text", placeholder: "Date to be announced" },
       { name: "location_hi", label: "Location — Hindi", type: "text" },
@@ -184,6 +227,11 @@ export const collections: AdminCollection[] = [
       { name: "address_en", label: "Address — English", type: "text" },
       { name: "location_line_hi", label: "Location line — Hindi", type: "text" },
       { name: "location_line_en", label: "Location line — English", type: "text" },
+      { name: "darshan_hi", label: "Darshan hours (IST) — Hindi", type: "text" },
+      { name: "darshan_en", label: "Darshan hours (IST) — English", type: "text" },
+      { name: "aarti_hi", label: "Aarti hours (IST) — Hindi", type: "text" },
+      { name: "aarti_en", label: "Aarti hours (IST) — English", type: "text" },
+      { name: "map_pin", label: "Verified entrance GPS pin", type: "text", help: "Paste latitude, longitude from Google Maps. Leave blank to use the search and embed below." },
       { name: "map_query", label: "Google Maps search query", type: "text" },
       { name: "map_embed_url", label: "Google Maps embed URL", type: "url" },
     ],
@@ -421,6 +469,57 @@ export const collections: AdminCollection[] = [
     ownership: true,
   },
   {
+    key:"seva_requests", table:"seva_requests", label:"Puja & Seva Requests", singular:"Seva request",
+    description:"Review requests, call the devotee and assign an agreed date and time in India. Visitors can check the decision using their private reference. No message is sent automatically.",
+    supportsCreate:false, supportsDelete:false,
+    listFields:[
+      {name:"name",label:"Name"}, {name:"category",label:"Category"}, {name:"interest",label:"Service"},
+      {name:"preferred_day",label:"Requested"}, {name:"scheduled_at",label:"Confirmed (IST)"}, {name:"status",label:"Status"},
+    ],
+    fields:[
+      {name:"id",label:"Private reference",type:"text",readOnly:true,wide:true},
+      {name:"name",label:"Name",type:"text",readOnly:true},
+      {name:"phone",label:"Mobile",type:"text",readOnly:true},
+      {name:"category",label:"Category",type:"text",readOnly:true},
+      {name:"interest",label:"Service",type:"text",readOnly:true},
+      {name:"preferred_day",label:"Preferred date",type:"text",readOnly:true},
+      {name:"preferred_period",label:"Preferred time (IST)",type:"text",readOnly:true},
+      {name:"language",label:"Language",type:"text",readOnly:true},
+      {name:"sankalp_name",label:"Sankalp name",type:"text",readOnly:true},
+      {name:"gotra",label:"Gotra",type:"text",readOnly:true},
+      {name:"sankalp",label:"Sankalp intention",type:"textarea",readOnly:true},
+      {name:"details",label:"Request details",type:"textarea",readOnly:true},
+      {name:"status",label:"Decision",type:"select",options:[
+        {value:"pending",label:"Pending review"}, {value:"scheduled",label:"Approve and schedule"},
+        {value:"declined",label:"Decline"}, {value:"cancelled",label:"Cancel"},
+        {value:"completed",label:"Completed"},
+      ]},
+      {name:"scheduled_at",label:"Agreed appointment (IST)",type:"datetime",help:"Choose a future time for approval. Cancelling, declining or returning to pending clears the appointment."},
+      {name:"visitor_note",label:"Message visible to the devotee",type:"textarea",help:"Up to 400 characters. Do not include private ritual or contact details."},
+    ],
+  },
+  {
+    key: "event_registrations", table: "event_registrations",
+    label: "Event Registrations", singular: "Registration request",
+    description: "Contact the devotee by phone to confirm or cancel. Changing the status does not send a message.",
+    supportsCreate: false, supportsDelete: false,
+    listFields: [
+      {name:"programme", label:"Programme"}, {name:"event_day", label:"Date"}, {name:"name", label:"Devotee"},
+      {name:"guests", label:"People"}, {name:"status", label:"Status"},
+    ],
+    fields: [
+      {name:"programme", label:"Programme", type:"text", readOnly:true, wide:true},
+      {name:"event_day", label:"Programme date", type:"text", readOnly:true},
+      {name:"name", label:"Devotee", type:"text", readOnly:true},
+      {name:"phone", label:"Phone", type:"text", readOnly:true},
+      {name:"guests", label:"Total people", type:"number", readOnly:true},
+      {name:"language", label:"Language", type:"text", readOnly:true},
+      {name:"status", label:"Status", type:"select", options:[
+        {value:"pending",label:"Pending"}, {value:"confirmed",label:"Confirmed"}, {value:"cancelled",label:"Cancelled"},
+      ]},
+    ],
+  },
+  {
     key: "contact_messages",
     table: "contact_messages",
     label: "Contact Messages",
@@ -460,14 +559,19 @@ export const collections: AdminCollection[] = [
     label: "Donation Inquiries",
     singular: "Donation inquiry",
     description:
-      "Seva and donation enquiries submitted through the Donate page. Update status as you review them.",
+      "Seva and donation enquiries submitted through the Donate page. Match payer, amount and UTR against the bank statement. Verification is permanent and releases the receipt.",
     listFields: [
       { name: "name", label: "Name" },
-      { name: "purpose", label: "Purpose" },
+      { name: "amount", label: "INR" },
+      { name: "utr", label: "UTR" },
       { name: "email", label: "Email" },
       { name: "status", label: "Status" },
     ],
     fields: [
+      { name: "amount", label: "Amount (INR)", type: "number", readOnly: true },
+      { name: "payment_method", label: "Payment method", type: "text", readOnly: true },
+      { name: "utr", label: "UTR", type: "text", readOnly: true },
+      { name: "receipt_number", label: "Verified receipt", type: "text", readOnly: true },
       { name: "name", label: "Name", type: "text", readOnly: true },
       { name: "email", label: "Email", type: "email", readOnly: true },
       { name: "phone", label: "Phone", type: "text", readOnly: true },
@@ -479,8 +583,10 @@ export const collections: AdminCollection[] = [
         label: "Status",
         type: "select",
         options: [
-          { value: "new", label: "New" },
+          { value: "new", label: "Pending verification" },
           { value: "read", label: "Read" },
+          { value: "verified", label: "Verified against bank statement — issue receipt" },
+          { value: "rejected", label: "Payment could not be matched" },
           { value: "archived", label: "Archived" },
         ],
       },

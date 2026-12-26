@@ -108,7 +108,7 @@ export default async function DonatePage({
         </div>
       </section>
 
-      {/* Main Donation Hub: UPI QR + Bank Transfer + Make an Offering & Instant Receipt */}
+      {/* Main Donation Hub: UPI QR + Bank Transfer + Payment verification */}
       <section className="py-12 print:py-0 sm:py-16">
         <div className="container-shell">
           <DonationHub

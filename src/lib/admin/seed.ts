@@ -8,6 +8,8 @@ import { temples } from "@/content/temples";
 export type AdminRow = Record<string, unknown>;
 
 export interface AdminSeed {
+  daily_darshan: AdminRow[];
+  aarti_schedule: AdminRow[];
   events: AdminRow[];
   news: AdminRow[];
   gallery: AdminRow[];
@@ -18,12 +20,16 @@ export interface AdminSeed {
   temples: AdminRow[];
   donations: AdminRow[];
   about: AdminRow[];
+  seva_requests: AdminRow[];
+  event_registrations: AdminRow[];
   contact_messages: AdminRow[];
   donation_inquiries: AdminRow[];
 }
 
 export function buildAdminSeed(): AdminSeed {
   return {
+    daily_darshan: [],
+    aarti_schedule: [],
     events: events.map((event, index) => ({
       id: `local-event-${index + 1}`,
       slug: event.slug,
@@ -259,6 +265,8 @@ export function buildAdminSeed(): AdminSeed {
         published: true,
       },
     ],
+    seva_requests: [],
+    event_registrations: [],
     contact_messages: [],
     donation_inquiries: [],
   };

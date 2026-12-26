@@ -92,7 +92,7 @@ This preview is deliberately disabled in production. A production build without 
 ### Supabase setup
 
 1. Create a project at <https://supabase.com>.
-2. Open **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql). It is idempotent.
+2. Open **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql). Then apply [the visitor and donation migration](supabase/visitor-and-donation-upgrade.sql). Both scripts are idempotent.
 3. Go to **Authentication → Users** and create an email/password administrator.
 4. Copy that user’s UUID and add it to the allow-list. In the SQL editor, run:
 
@@ -196,3 +196,54 @@ Then smoke-test both languages, all navigation links, the gallery lightbox and f
 - a scheduled, live and ended session, including the offline fallback,
 - rejecting a private or non-HTTPS stream URL,
 - social links and share buttons.
+
+## Visitor and donation update
+
+Apply [visitor-and-donation-upgrade.sql](supabase/visitor-and-donation-upgrade.sql) after the base schema before deploying this version. The website needs the server-only SUPABASE_SERVICE_ROLE_KEY and the normal public Supabase URL and publishable key. Configure Resend to enable email notifications.
+
+- Run npm ci, node scripts/check-visitor-upgrade.cjs, npm run typecheck and npm run build.
+- In Settings, enter confirmed darshan and aarti hours in local time, verified entrance coordinates and official social profiles. Blank times use phone links. A blank pin keeps map search.
+- In Events, use Confirmed date for the programme day. Undated programmes are tentative. After that day in India the programme moves to past events when the page refreshes.
+- In Donation Inquiries, compare the donor, UTR and amount with the bank statement. An owner or administrator can select Verified to permanently issue a receipt and attempt email delivery. Donors can check the status with email and UTR. Earlier inquiries without a UTR cannot issue a receipt.
+- Before release, test pending, rejected, verified and duplicate transfers in staging. Check both languages and confirm the UPI destination and amount in the payment app without submitting a transfer.
+
+## Phase 3 — Daily Darshan, Panchang and Aarti Schedule
+
+Run [daily-darshan.sql](supabase/daily-darshan.sql) in Supabase after the two earlier SQL files. The new visitor pages are /hi/daily-darshan and /en/daily-darshan. Both use Asia/Kolkata for dates. The homepage has a 60-second revalidation interval.
+
+1. In Admin → Daily Darshan choose the date the photograph was taken and the morning or evening session. Upload an authentic photograph, add captions, and publish. Each date has two slots. Edit an existing slot to replace the photo. Future records stay out of the public feed until that date. Storage is public, so only upload photos cleared for public viewing.
+2. In Admin → Aarti Schedule select the weekday, leave the date empty, and enter the confirmed times. For a festival select One date only, set the date, and enter the entire revised schedule. A dated cancellation needs both time fields empty. Publish the record. The priority is a dated entry, weekly entry, Settings hours, then a call link. Scheduled times do not change the darshan hours.
+3. Under Events publish confirmed celebrations and observances. The Panchang describes astronomical conditions at local sunrise. It does not assign religious fasting dates. Calendar calculations use Astronomy Engine, the approximate mean Lahiri offset, and the Settings map pin or Ahirori village centre (27.34083, 80.27889). This fallback is never used as a visitor directions pin.
+4. Set NEXT_PUBLIC_SITE_URL to the public HTTPS origin for WhatsApp links. Use a storage origin that allows image downloads by the site. If a download is blocked, visitors can open the original.
+5. After npm ci, run node scripts/check-visitor-upgrade.cjs --ephemeris, npm run typecheck and npm run build. Verify in staging that tomorrow's image is hidden and a date override is reflected in both languages. Compare calendar results before enabling public use.
+
+Reference checks: [Astronomy Engine](https://github.com/cosinekitty/astronomy/tree/master/source/js), [Ahirori village coordinates](https://en.wikipedia.org/wiki/Ahrori), [Lahiri epoch](https://docs.rs/astro-engine-core/latest/astro_engine_core/ayanamsha/constant.LAHIRI_MEAN_J2000_DEG.html), [Hardoi, 26 December 2026](https://www.kalpanchang.in/panchang/hardoi/2026-12-26).
+
+## Phase 4 — Broadcasts and event registration
+
+Run [event-registrations.sql](supabase/event-registrations.sql) after the base schema and Phase 1 and 3 migrations. The public request route needs the server-only service role key. Existing events remain closed until explicitly opened.
+
+- In Events, publish a confirmed date, select Upcoming and enable Accept registration requests. Close the form when registration ends. On the day itself, registration stays open until closed. The calendar uses the Indian date and shows only dated entries.
+- The form records a request for 1–10 people per mobile number per event date. Repeated submissions do not change the original group size or status. This is a request system without seat allocation. Owners and administrators review requests under Event Registrations and call the visitor. No SMS or email is sent automatically. For a reschedule contact existing registrants and cancel their old requests. Keep event records with registrations and mark them past instead of deleting them.
+- Live Streams times are entered in IST. Publish the public video URL for each broadcast. Optional server-only YOUTUBE_API_KEY enables YouTube Data API v3 status checks for those videos. The site uses the saved status without an API key, on API failure, and for other platforms. The countdown never starts playback or marks a broadcast live. Scheduled sessions without an actual start disappear six hours after the scheduled time. A visible homepage requests a refresh each minute. Caching can delay changes.
+- Mark an entry Ended and supply a public replay URL to preserve it in the searchable archive. The existing broadcast URL is used if no separate replay is supplied. Do not publish private streaming keys. Check the replay after the broadcast.
+- Run node scripts/check-visitor-upgrade.cjs --ephemeris after npm ci. In staging verify registration permissions with an administrator and a visitor, then test a real stream and its recording.
+
+## Phase 5 — Puja and seva requests
+
+Apply [seva-requests.sql](supabase/seva-requests.sql) in Supabase after the base schema. Requests require the server-only service role key. Use HTTPS so the browser can generate a unique retry token. The visitor pages are /hi/seva and /en/seva. The status form is linked from the Services menu.
+
+- Devotees can request puja or Rudrabhishek, discuss sponsoring a Bhandara or volunteer. They can share optional Sankalp information for rituals. No payment, SMS or email is generated.
+- A saved request is pending. Ask the visitor to keep the private reference and use the original mobile number to look up the decision. The lookup returns only the category, status, confirmed time and visitor-facing note. An unchanged retry within the same form reuses the submission token. A new submission is a separate request.
+- Owners and administrators use Puja & Seva Requests to review the queue. Filter scheduled appointments by day before agreeing a time. Shared slots are allowed for group activities. Call the visitor and select Approve and schedule with the agreed future time in IST. Notes are visible to the visitor. Returning a request to pending, declining or cancelling clears the scheduled time. Mark a service completed only after its start. Concurrent edits require a refresh.
+- Test in staging with dummy data. Confirm an editor cannot view or update requests, an owner can schedule one, a wrong phone cannot retrieve it and two simultaneous admin edits cannot overwrite each other. Verify the visitor sees the agreed time and no private ritual fields on lookup.
+
+## Phase 6 – Ashram operations
+
+Apply [ashram-operations.sql](supabase/ashram-operations.sql) after the earlier migrations in a staging Supabase project. The migration requires btree_gist. Install dependencies with npm ci, including SheetJS from its pinned CDN URL. Run node scripts/check-visitor-upgrade.cjs and npm run build. Sign in as an owner or admin and open Ashram operations. Local preview and editor accounts do not have this panel.
+
+- Donations use the verification date in India. Select a month or its calendar year. Only months with receipts appear. The review count covers open claims from every period. These reports cover recorded donations only.
+- Paste UTR and amount columns from bank credits, without names or account details. Keep UTRs as text to preserve leading zeros. A match does not issue a receipt. Review duplicate claims and timing differences against the bank before using the existing donation review screen. The Excel download includes reference IDs and any displayed comparison. Store it privately.
+- Add devotees manually or start from an open volunteer request with permission. Saving a directory entry does not approve the request. Deactivate a member from Edit after closing outstanding duties. Assigned shifts use Indian time. Cancel a shift before replacing it. Contact volunteers separately.
+- Activity shows up to 100 recent changes by signed-in admins from migration time onward. It excludes reads, exports and service-role writes.
+- Before release, verify an editor cannot access private tables, two overlapping assignments for one volunteer fail, adjacent shifts work, and deactivation is blocked until outstanding duties are closed. Confirm a test receipt appears once in the report and the status change appears in Activity.

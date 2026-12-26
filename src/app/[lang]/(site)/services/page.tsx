@@ -84,6 +84,9 @@ export default async function ServicesPage({
         ]}
       />
 
+      <Link className="programme-note" href={localizedPath(lang,"/seva")}>
+        {lang === "hi" ? "पूजा, रुद्राभिषेक, भंडारा एवं स्वयंसेवा के लिए अनुरोध करें" : "Request a puja, Rudrabhishek, Bhandara or volunteer service"}
+      </Link>
       <section className="py-16 sm:py-20">
         <div className="container-shell">
           <div className="grid gap-4 border-y border-line/80 py-6 sm:grid-cols-3">

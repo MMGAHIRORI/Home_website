@@ -1,3 +1,5 @@
+import { allRows } from "./operations";
+import { validatedPin, profileLink } from "../visitor";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AdminCollection } from "./config";
 import type { AdminAdapter, AdminRow } from "./types";
@@ -38,7 +40,7 @@ function normaliseRow(collection: AdminCollection, row: AdminRow): AdminRow {
     if (field.readOnly) continue;
     const raw = row[field.name];
 
-    if ((field.type === "date" || field.type === "datetime") && raw === "") {
+    if ((field.type === "date" || field.type === "datetime") && (raw === "" || raw == null)) {
       payload[field.name] = null;
     } else if (field.type === "datetime") {
       const text = String(raw ?? "").trim();
@@ -76,6 +78,12 @@ function normaliseRow(collection: AdminCollection, row: AdminRow): AdminRow {
 }
 
 function migrationHint(message: string): Error {
+  if (/seva_requests/.test(message) && /schema cache|does not exist/i.test(message))
+    return new Error("Apply supabase/seva-requests.sql to enable Puja and Seva requests.");
+  if (/daily_darshan|aarti_schedule/.test(message) && /duplicate key/i.test(message))
+    return new Error("This date and session or weekly schedule already exists. Edit the existing entry instead.");
+  if (/daily_darshan|aarti_schedule/.test(message) && /schema cache|does not exist/i.test(message))
+    return new Error("Apply supabase/daily-darshan.sql before using Daily Darshan and Aarti Schedule.");
   if (
     /created_by/i.test(message) ||
     /live_streams/i.test(message) ||
@@ -145,6 +153,13 @@ function validateSettingsPayload(payload: AdminRow) {
     payload[field] = value;
   }
 
+  const pin = String(payload.map_pin ?? "").trim();
+  if (pin && !validatedPin(pin)) throw new Error("Enter a valid latitude, longitude pair for the entrance.");
+  payload.map_pin = validatedPin(pin) ?? "";
+  for (const network of ["youtube", "facebook", "instagram"] as const) {
+    const url = payload[network + "_url"];
+    if (url && !profileLink(network, url)) throw new Error("Enter an official HTTPS profile on " + network + " or leave it blank.");
+  }
   const mapEmbed = String(payload.map_embed_url ?? "").trim();
   if (mapEmbed && !isSafeHttpsUrl(mapEmbed)) {
     throw new Error("The Google Maps embed URL must use HTTPS.");
@@ -210,12 +225,26 @@ export function createSupabaseAdapter(
 
   return {
     mode: "supabase",
+    operations: role === "admin" || role === "owner" ? client : undefined,
     role,
     userId,
     canManage,
+    async count(collection: AdminCollection) {
+      const {count,error}=await client.from(collection.table).select("*",{count:"exact",head:true});
+      if(error) throw error;
+      return count;
+    },
     async list(collection: AdminCollection) {
+      if (["donation_inquiries","event_registrations","seva_requests"].includes(collection.key)) {
+        const records = await allRows<{id:string;created_at:string}>(client,collection.table,"*");
+        return records.sort((a,b)=>b.created_at.localeCompare(a.created_at));
+      }
       let query = client.from(collection.table).select("*");
-      if (collection.key === "gallery") {
+      if (collection.key === "daily_darshan") {
+        query = query.order("day", { ascending: false }).order("session");
+      } else if (collection.key === "aarti_schedule") {
+        query = query.order("day", {ascending:false, nullsFirst:true}).order("weekday");
+      } else if (collection.key === "gallery") {
         query = query.order("sort_order", { ascending: true });
       } else if (!collection.singleton) {
         query = query.order("created_at", { ascending: false });
@@ -264,6 +293,15 @@ export function createSupabaseAdapter(
           );
         }
         await assertCanWrite(collection, id);
+
+        if (collection.key === "seva_requests") {
+          if (!row.updated_at) throw new Error("Refresh the requests before making a decision.");
+          const {data,error} = await client.from(collection.table).update(payload)
+            .eq("id",id).eq("updated_at",row.updated_at).select("*").maybeSingle();
+          if (error) throw migrationHint(error.message);
+          if (!data) throw new Error("This request changed. Close the form and refresh before reviewing it again.");
+          return data as AdminRow;
+        }
 
         const { data, error } = await client
           .from(collection.table)

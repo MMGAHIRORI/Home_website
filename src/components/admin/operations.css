@@ -1,0 +1,37 @@
+.ashramOps {
+  background: #fffdf8;
+  border: 1px solid #eadcca;
+  border-radius: 20px;
+  padding: clamp(12px, 2vw, 28px);
+  color: #462e28;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ashramOps > * + *, .ashramOps form > * + * { margin-top: 16px; }
+.ashramOps h2, .ashramOps h3 { color: #781e29; font-weight: 650; }
+.ashramOps h2 { font-size: 1.45rem; }
+.ashramOps h3 { font-size: 1.1rem; }
+.ashramOps .opRow { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.ashramOps form { border-radius: 14px; background: #faf1e3; padding: 16px; }
+.ashramOps label { display: block; max-width: 100%; font-weight: 500; }
+.ashramOps input:not([type=checkbox]), .ashramOps select, .ashramOps textarea, .ashramOps button {
+  display: block;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #cfbda7;
+  border-radius: 9px;
+  background: white;
+}
+.ashramOps textarea { width: 100%; }
+.ashramOps button, .ashramOps summary { cursor: pointer; font-weight: 600; color: #781e29; }
+.ashramOps button:hover { border-color: #781e29; }
+.ashramOps button.primary, .ashramOps button[aria-pressed=true] { background: #781e29; color: white; }
+.ashramOps button:disabled { opacity: .6; cursor: default; }
+.ashramOps [role=alert] { color: #951e19; }
+.ashramOps [role=status] { color: #245335; }
+.ashramOps table { width: 100%; text-align: left; font-size: 13px; }
+.ashramOps td, .ashramOps th { padding: 12px; border-bottom: 1px solid #eadcca; white-space: nowrap; }
+.ashramOps th { background: #faf1e3; }
+.ashramOps .overflow-x-auto { max-height: 60vh; }
+.ashramOps thead { position: sticky; top: 0; }

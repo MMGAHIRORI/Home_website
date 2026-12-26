@@ -1,3 +1,7 @@
+import { programmeFeed, refreshVideos } from "./broadcasts";
+import { cache } from "react";
+import { indiaDay, shiftDay, scheduleFor, type Darshan, type ScheduleRow } from "./daily";
+import { validatedPin, profileLink, scheduleEvents } from "./visitor";
 import type {
   AshramEvent,
   EventStatus,
@@ -104,9 +108,40 @@ function joinedLines(hi: unknown, en: unknown): Localized | null {
 }
 
 /**
- * Fetch site settings from Supabase, falling back to static content.
+ * Read weekly aarti times and date overrides for the next seven local days.
  */
-export async function getSiteSettings(lang: Lang): Promise<SiteSettings> {
+export const getSchedule = cache(async (today: string): Promise<ScheduleRow[]> => {
+  const db = createSupabaseServerClient();
+  if (!db) return [];
+  try {
+    const {data, error} = await db.from("aarti_schedule")
+      .select("day,weekday,morning,evening,cancelled,note_hi,note_en").eq("published",true)
+      .or(`day.is.null,and(day.gte.${today},day.lte.${shiftDay(today,6)})`);
+    return error ? [] : (data ?? []) as ScheduleRow[];
+  } catch { return []; }
+});
+
+export const getDarshan = cache(async (day: string, exact = false): Promise<Darshan[]> => {
+  const db = createSupabaseServerClient();
+  if (!db || day > indiaDay()) return [];
+  try {
+    const query = db.from("daily_darshan").select("day,session,src,caption_hi,caption_en")
+      .eq("published",true);
+    const {data, error} = await (exact ? query.eq("day",day) : query.lte("day",day))
+      .order("day",{ascending:false}).order("session",{ascending:true}).limit(exact ? 2 : 28);
+    if (error) return [];
+    return ((data ?? []) as Darshan[]).filter(row => row.src.startsWith("/images/") || safeHttps(row.src));
+  } catch { return []; }
+});
+
+export const getSiteSettings = cache(async (lang: Lang): Promise<SiteSettings> => {
+  const today = indiaDay();
+  const [base, rows] = await Promise.all([loadSiteSettings(lang), getSchedule(today)]);
+  const current = scheduleFor(today, rows, base.aarti);
+  return {...base, routineAarti: base.aarti, aarti: current.hours, aartiNote: current.note};
+});
+
+async function loadSiteSettings(lang: Lang): Promise<SiteSettings> {
   void lang;
   if (!isSupabaseConfigured) return settings;
 
@@ -130,10 +165,11 @@ export async function getSiteSettings(lang: Lang): Promise<SiteSettings> {
     const whatsappHref =
       safeHttps(data.whatsapp_href) ||
       (digits ? `https://wa.me/${digits}` : settings.whatsappHref);
-    const youtubeChannelId =
-      clean(data.youtube_channel_id) || settings.youtubeChannelId;
+    const mapPin = validatedPin(data.map_pin);
+    const channel = clean(data.youtube_channel_id);
+    const youtubeChannelId = /^UC[A-Za-z0-9_-]{22}$/.test(channel) ? channel : settings.youtubeChannelId;
     const youtubeUrl =
-      safeHttps(data.youtube_url) ||
+      profileLink("youtube", data.youtube_url) ||
       settings.socials.youtube ||
       (youtubeChannelId
         ? `https://www.youtube.com/channel/${youtubeChannelId}`
@@ -147,15 +183,18 @@ export async function getSiteSettings(lang: Lang): Promise<SiteSettings> {
       address: pair(data.address_hi, data.address_en) ?? settings.address,
       locationLine:
         pair(data.location_line_hi, data.location_line_en) ?? settings.locationLine,
+      darshan: pair(data.darshan_hi, data.darshan_en) ?? undefined,
+      aarti: pair(data.aarti_hi, data.aarti_en) ?? undefined,
+      mapPin,
       mapQuery: clean(data.map_query) || settings.mapQuery,
-      mapEmbedUrl: safeHttps(data.map_embed_url) || settings.mapEmbedUrl,
+      mapEmbedUrl: mapPin ? `https://www.google.com/maps?q=${encodeURIComponent(mapPin)}&z=17&output=embed` : safeHttps(data.map_embed_url) || settings.mapEmbedUrl,
       youtubeChannelId,
       socialSectionEnabled: data.social_section_enabled !== false,
       socials: {
         ...settings.socials,
         youtube: youtubeUrl,
-        facebook: safeHttps(data.facebook_url) || settings.socials.facebook,
-        instagram: safeHttps(data.instagram_url) || settings.socials.instagram,
+        facebook: profileLink("facebook", data.facebook_url) || settings.socials.facebook,
+        instagram: profileLink("instagram", data.instagram_url) || settings.socials.instagram,
         whatsapp: whatsappHref,
       },
     };
@@ -245,29 +284,7 @@ export async function getLiveKathaData(): Promise<LiveKathaData> {
       })
       .filter((entry): entry is LiveKathaEntry => entry !== null);
 
-    const bySchedule = (a: LiveKathaEntry, b: LiveKathaEntry) => {
-      const left = a.scheduledAt ? new Date(a.scheduledAt).getTime() : Infinity;
-      const right = b.scheduledAt ? new Date(b.scheduledAt).getTime() : Infinity;
-      return left - right;
-    };
-
-    const live = entries.find((entry) => entry.status === "live") ?? null;
-    const upcoming = entries
-      .filter((entry) => entry.status === "scheduled")
-      .sort(bySchedule)
-      .slice(0, 4);
-    const previous = entries
-      .filter((entry) => entry.status === "ended")
-      .sort((a, b) => bySchedule(b, a))
-      .slice(0, 6);
-
-    return {
-      entries,
-      live,
-      upcoming,
-      previous,
-      featured: live ?? upcoming[0] ?? previous[0] ?? null,
-    };
+    return programmeFeed(await refreshVideos(entries));
   } catch {
     return empty;
   }
@@ -517,6 +534,10 @@ export async function getHomePage(lang: Lang) {
  * Fetch events from Supabase, layered over the static programme list.
  */
 export async function getEvents(lang: Lang): Promise<AshramEvent[]> {
+  return scheduleEvents(await loadEvents(lang));
+}
+
+async function loadEvents(lang: Lang): Promise<AshramEvent[]> {
   void lang;
   if (!isSupabaseConfigured) return events;
 
@@ -563,7 +584,8 @@ export async function getEvents(lang: Lang): Promise<AshramEvent[]> {
               hi: [],
               en: [],
             },
-          dateISO: clean(event.date_iso) || base?.dateISO || null,
+          registrationOpen: event.registration_open === true,
+          dateISO: clean(event.date_iso) || null,
           dateNote:
             pair(event.date_note_hi, event.date_note_en) ??
             base?.dateNote ?? { hi: "", en: "" },

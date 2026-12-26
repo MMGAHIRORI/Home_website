@@ -1,5 +1,8 @@
 "use client";
 
+import OperationsDesk from "./OperationsDesk";
+import { mailVerifiedReceipt } from "@/lib/admin/receipt";
+
 import {
   useCallback,
   useEffect,
@@ -57,6 +60,8 @@ const tabIcons: Record<string, typeof LayoutDashboard> = {
   overview: LayoutDashboard,
   events: CalendarDays,
   news: Newspaper,
+  daily_darshan: ImageIcon,
+  aarti_schedule: CalendarDays,
   gallery: ImageIcon,
   settings: Settings,
   homepage: Home,
@@ -65,11 +70,14 @@ const tabIcons: Record<string, typeof LayoutDashboard> = {
   temples: Landmark,
   donations: HeartHandshake,
   about: Info,
+  seva_requests: HeartHandshake,
+  event_registrations: CalendarDays,
   contact_messages: Mail,
   donation_inquiries: Inbox,
 };
 
 function labelFor(key: string) {
+  if (key === "operations") return "Ashram operations";
   if (key === "overview") return "Overview";
   return collections.find((collection) => collection.key === key)?.label ?? key;
 }
@@ -92,6 +100,13 @@ function displayValue(value: unknown): string {
 }
 
 function makeDefaultRow(collection: AdminCollection): AdminRow {
+  if (collection.key === "daily_darshan") return {
+    day: new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Kolkata"}).format(new Date()),
+    session: "morning", src:"", caption_hi:"", caption_en:"", published:false,
+  };
+  if (collection.key === "aarti_schedule") return {
+    day:"", weekday:"date", morning:"", evening:"", cancelled:false, note_hi:"", note_en:"", published:false,
+  };
   if (collection.key === "live_streams") {
     return {
       title_hi: "",
@@ -238,6 +253,8 @@ export function AdminDashboard({
       collections.filter((collection) => {
         if (collection.key === "settings") return canManageSettings;
         if (
+          collection.key === "seva_requests" ||
+          collection.key === "event_registrations" ||
           collection.key === "contact_messages" ||
           collection.key === "donation_inquiries"
         ) {
@@ -258,6 +275,7 @@ export function AdminDashboard({
     Promise.all(
       contentCollections.map(async (collection) => {
         try {
+          if (adapter.count) return [collection.key, await adapter.count(collection)] as const;
           const rows = await adapter.list(collection);
           return [collection.key, rows.length] as const;
         } catch {
@@ -370,7 +388,7 @@ export function AdminDashboard({
               aria-label="Admin sections"
               className="flex gap-1.5 overflow-x-auto rounded-2xl border border-line bg-cream-light p-1.5 lg:flex-col lg:overflow-visible"
             >
-              {["overview", ...visibleCollections.map((collection) => collection.key)].map((key) => {
+              {["overview", ...(adapter.operations ? ["operations"] : []), ...visibleCollections.map((collection) => collection.key)].map((key) => {
                 const Icon = tabIcons[key] ?? LayoutDashboard;
                 const isActive = active === key;
                 const count = counts[key];
@@ -432,6 +450,7 @@ export function AdminDashboard({
               </div>
             )}
 
+            {active === "operations" && adapter.operations && <OperationsDesk db={adapter.operations} navigate={setActive} />}
             {active === "overview" && (
               <Overview
                 lang={lang}
@@ -531,12 +550,16 @@ function Overview({
     { key: "live_streams", label: "Live Katha", description: "Live, scheduled & recordings" },
     { key: "events", label: "Events", description: "Programmes and festivals" },
     { key: "news", label: "Announcements", description: "Notices and updates" },
+    { key: "daily_darshan", label: "Daily Darshan", description: "Dated photos" },
+    { key: "aarti_schedule", label: "Aarti Schedule", description: "Weekly and festival timings" },
     { key: "gallery", label: "Gallery images", description: "Authentic photographs" },
     { key: "temples", label: "Temples", description: "Sacred campus temples" },
     { key: "mahant_profiles", label: "Mahant profiles", description: "Leadership & navbar" },
     { key: "donations", label: "Donations & Seva", description: "Seva purposes" },
     ...(canManageSettings
       ? [
+          { key: "seva_requests", label: "Puja & seva requests", description: "Approval and scheduling" },
+          { key: "event_registrations", label: "Event registrations", description: "Attendance requests" },
           { key: "contact_messages", label: "Contact messages", description: "Visitor enquiries" },
           { key: "donation_inquiries", label: "Donation inquiries", description: "Seva support requests" },
         ]
@@ -681,6 +704,8 @@ function CollectionManager({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [decision,setDecision] = useState("");
+  const [slotDay,setSlotDay] = useState("");
   const [editing, setEditing] = useState<{ row: AdminRow; isNew: boolean } | null>(null);
 
   const load = useCallback(async () => {
@@ -702,13 +727,24 @@ function CollectionManager({
 
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    if (!needle) return rows;
-    return rows.filter((row) =>
+    let candidates = rows;
+    if (collection.key === "seva_requests") {
+      candidates = rows.filter(row => {
+        if (decision && row.status !== decision) return false;
+        if (!slotDay) return true;
+        const day = row.scheduled_at ? new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date(String(row.scheduled_at))) : row.preferred_day;
+        return day === slotDay;
+      });
+      if (decision === "scheduled") candidates.sort((a,b)=>Date.parse(String(a.scheduled_at))-Date.parse(String(b.scheduled_at)));
+    }
+    if (!needle) return candidates;
+    return candidates.filter((row) =>
+      (collection.key === "seva_requests" && [row.phone,row.id].some(v=>String(v).toLowerCase().includes(needle))) ||
       collection.listFields.some((field) =>
         displayValue(row[field.name]).toLowerCase().includes(needle),
       ),
     );
-  }, [collection.listFields, rows, search]);
+  }, [collection, rows, search, decision, slotDay]);
 
   const handleSaved = (savedRow?: AdminRow) => {
     setEditing(null);
@@ -736,6 +772,15 @@ function CollectionManager({
       />
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
+        {collection.key === "seva_requests" && <>
+          <select aria-label="Filter by decision" className="min-h-10 rounded-xl border border-line px-3 text-sm" value={decision} onChange={e=>setDecision(e.target.value)}>
+            <option value="">All decisions</option>
+            {["pending","scheduled","completed","declined","cancelled"].map(value=><option key={value} value={value}>{value}</option>)}
+          </select>
+          <label className="text-xs">Appointment or requested day (IST)
+            <input type="date" className="ml-2 min-h-10 rounded-xl border border-line px-2" value={slotDay} onChange={e=>setSlotDay(e.target.value)} />
+          </label>
+        </>}
         <label className="relative block w-full max-w-xs">
           <span className="sr-only">Search {collection.label}</span>
           <Search
@@ -794,7 +839,7 @@ function CollectionManager({
             </p>
             <p className="mt-1 max-w-sm text-[10px] leading-5 text-muted/70">
               {rows.length === 0
-                ? `Create the first ${collection.singular.toLowerCase()} to make it available to the content integration.`
+                ? collection.supportsCreate ? `Create the first ${collection.singular.toLowerCase()} to make it available to the content integration.` : "New website submissions will appear here."
                 : "Try a different search term."}
             </p>
             {rows.length === 0 && collection.supportsCreate && (
@@ -1005,7 +1050,16 @@ function RecordModal({
             row={row}
             readOnly={readOnly}
             onSubmit={async (payload) => {
-              const saved = await adapter.save(collection, payload);
+              const approving = collection.key === "donation_inquiries" && payload.status === "verified";
+              if (approving && !window.confirm("Have you matched the UTR, donor and amount with the bank statement? Issuing the receipt is permanent.")) return;
+              const submission = collection.key === "seva_requests"
+                ? {...payload, updated_at:row.updated_at}
+                : payload;
+              const saved = await adapter.save(collection, submission);
+              if (approving && adapter.mode === "supabase" && saved.receipt_number) {
+                const sent = await mailVerifiedReceipt(String(saved.id)).catch(() => false);
+                if (!sent) window.alert("Receipt issued. Email delivery could not be confirmed. The donor can retrieve it using email and UTR on the donation page.");
+              }
               onSaved(saved);
             }}
             onCancel={onClose}
@@ -1118,7 +1172,7 @@ function toFormValues(collection: AdminCollection, row: AdminRow): FormValues {
       const parsed = text ? new Date(text) : null;
       result[field.name] =
         parsed && Number.isFinite(parsed.getTime())
-          ? new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60000)
+          ? new Date(parsed.getTime() + 330 * 60000)
               .toISOString()
               .slice(0, 16)
           : "";
@@ -1158,7 +1212,7 @@ function buildPayload(collection: AdminCollection, values: FormValues): AdminRow
       payload[field.name] = text === "" ? null : text;
     } else if (field.type === "datetime") {
       const text = String(value ?? "").trim();
-      const timestamp = text ? new Date(text).getTime() : NaN;
+      const timestamp = text ? Date.parse(text + "+05:30") : NaN;
       payload[field.name] = Number.isFinite(timestamp)
         ? new Date(timestamp).toISOString()
         : null;
@@ -1221,6 +1275,32 @@ function RecordForm({
     setSubmitting(true);
     try {
       const payload = buildPayload(collection, values);
+      if (collection.key === "seva_requests") {
+        if (String(payload.visitor_note ?? "").length > 400) throw new Error("Please shorten the message to 400 characters.");
+        if (payload.status === "scheduled" && (!payload.scheduled_at ||
+          (Date.parse(String(payload.scheduled_at)) !== Date.parse(String(row.scheduled_at)) && Date.parse(String(payload.scheduled_at)) <= Date.now()))) {
+          throw new Error("Select a future appointment in India Standard Time.");
+        }
+        if (payload.status === "completed") {
+          if (!row.scheduled_at || Date.parse(String(row.scheduled_at)) > Date.now())
+            throw new Error("Only mark a scheduled service complete after its start time.");
+          payload.scheduled_at = row.scheduled_at;
+        } else if (payload.status !== "scheduled") payload.scheduled_at = null;
+      }
+      if (collection.key === "live_streams" && payload.published && payload.status === "scheduled" && !payload.scheduled_at) {
+        throw new Error("Scheduled broadcasts require a date and time in IST.");
+      }
+      if (collection.key === "events" && payload.registration_open &&
+          (!payload.date_iso || payload.status !== "upcoming")) {
+        throw new Error("Set a confirmed date and choose Upcoming before opening registration.");
+      }
+      if (collection.key === "aarti_schedule") {
+        if ((payload.weekday === "date") !== Boolean(payload.day)) throw new Error("Choose a date only for a one-day override.");
+        if (payload.cancelled ? payload.morning || payload.evening : !payload.morning && !payload.evening)
+          throw new Error("Enter at least one time, or clear both times for a cancellation.");
+        if (payload.morning && payload.evening && String(payload.morning) >= String(payload.evening))
+          throw new Error("Morning aarti must be before evening aarti.");
+      }
       if (row.id !== undefined && row.id !== null) payload.id = row.id;
       await onSubmit(payload);
     } catch (cause) {
@@ -1552,6 +1632,7 @@ function FieldControl({
           type={
             field.type === "number"
               ? "number"
+              : field.type === "time" ? "time"
               : field.type === "date"
                 ? "date"
                 : field.type === "datetime"

@@ -24,7 +24,10 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "resend": "^6.41.0",
-    "zod": "^3.24.1"
+    "zod": "^3.24.1",
+    "qrcode.react": "4.2.0",
+    "astronomy-engine": "2.1.19",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

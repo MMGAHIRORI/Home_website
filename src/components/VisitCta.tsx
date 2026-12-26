@@ -35,6 +35,12 @@ export async function VisitCta({
             <MapPin className="h-3 w-3" strokeWidth={1.7} aria-hidden="true" />
             {siteSettings.locationLine[lang]}
           </p>
+          {(siteSettings.darshan || siteSettings.aarti) && (
+            <div className="mt-4 text-sm leading-7">
+              {siteSettings.darshan && <p>{lang === "hi" ? "दर्शन (IST)" : "Darshan (IST)"} · {siteSettings.darshan[lang]}</p>}
+              {siteSettings.aarti && <p>{lang === "hi" ? "आरती (IST)" : "Aarti (IST)"} · {siteSettings.aarti[lang]}</p>}
+            </div>
+          )}
           <h2 className="mt-4 max-w-2xl text-balance font-heading text-3xl font-semibold leading-tight text-cream sm:text-4xl">
             {title ??
               (lang === "hi"

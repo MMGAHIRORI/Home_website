@@ -95,6 +95,12 @@ export const navItems: NavItem[] = [
   },
   {
     href: "/services",
+    children: [
+      {href: "/seva", label: {hi:"पूजा एवं सेवा अनुरोध",en:"Puja & seva requests"}},
+      {href: "/seva?type=status", label: {hi:"अनुरोध की स्थिति",en:"Check request status"}},
+      {href: "/daily-darshan", label: {hi:"दैनिक दर्शन व पंचांग", en:"Daily darshan & Panchang"}},
+      {href: "/services/darshan", label: {hi:"दर्शन की योजना", en:"Plan a visit"}},
+    ],
     label: { hi: "सेवाएँ", en: "Services" },
   },
   {
@@ -179,6 +185,7 @@ export function whatsappLink(
 }
 
 export function mapsLink(config: SiteSettings = settings): string {
+  if (config.mapPin) return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(config.mapPin)}`;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     config.mapQuery,
   )}`;

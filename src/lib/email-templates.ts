@@ -405,7 +405,7 @@ export function buildDonationAdminEmail(input: DonationThankYouInput & { email: 
 
   const rowsHtml = renderKeyValueRows(
     [
-      { label: "Receipt No.", value: safe.receiptNumber, accent: true },
+      { label: "Payment status", value: "Pending bank verification", accent: true },
       { label: "Name", value: safe.name, accent: true },
       { label: "Email", value: safe.email },
       { label: "Phone", value: safe.phone },
@@ -418,9 +418,9 @@ export function buildDonationAdminEmail(input: DonationThankYouInput & { email: 
     135,
   );
 
-  const subject = `[Website donation] ${formattedAmount !== "—" ? `${formattedAmount} · ` : ""}${input.purpose}`;
+  const subject = `[Pending verification] ${formattedAmount !== "—" ? `${formattedAmount} · ` : ""}${input.purpose}`;
   const bodyHtml = `
-    <h1 style="margin:0 0 16px;font-size:21px;color:#702B2B;">New website donation submission</h1>
+    <h1 style="margin:0 0 16px;font-size:21px;color:#702B2B;">Check the UTR and amount against the bank statement before approval</h1>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FFFCF5;border:1px solid #E7D7B8;border-radius:14px;font-size:13.5px;">
       ${rowsHtml}
     </table>

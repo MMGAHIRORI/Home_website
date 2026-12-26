@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Page not found | Shri Shiv Mandir</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Hind:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFF4E0; --ink:#2A1A12; --muted:#6B5547; --saffron:#C2600A; --btn-ink:#FFF4E0; --line:#E6CFA8;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#14122B; --ink:#F6EBD5; --muted:#B9AEA0; --saffron:#F5A623; --btn-ink:#1A1030; --line:#3A3360; }
+}
+:root[data-theme="dark"]{ --bg:#14122B; --ink:#F6EBD5; --muted:#B9AEA0; --saffron:#F5A623; --btn-ink:#1A1030; --line:#3A3360; }
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind",system-ui,sans-serif;font-size:1.05rem;line-height:1.6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+main{width:100%;max-width:560px;text-align:center}
+.scene{width:100%;height:auto;display:block;border-radius:18px;border:1px solid var(--line)}
+.code{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:clamp(4.5rem,18vw,7rem);line-height:1;margin:28px 0 0;color:var(--saffron);letter-spacing:.04em}
+h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:clamp(1.6rem,5vw,2.1rem);margin:4px 0 12px}
+p{margin:0 auto 24px;max-width:46ch;color:var(--muted)}
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+a.btn{display:inline-block;padding:12px 26px;border-radius:999px;text-decoration:none;font-weight:500;border:1.5px solid var(--saffron);color:var(--saffron)}
+a.btn.primary{background:var(--saffron);color:var(--btn-ink)}
+a.btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+a.btn:hover{filter:brightness(1.08)}
+.mantra{margin-top:28px;font-size:.95rem;color:var(--muted)}
+.stream{stroke-dasharray:5 7;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-24}}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick 1.6s ease-in-out infinite alternate}
+@keyframes flick{from{transform:scale(1,1)}to{transform:scale(.88,1.12)}}
+.petal{animation:fall 2.4s ease-in infinite;opacity:0}
+@keyframes fall{0%{transform:translateY(-4px);opacity:0}25%{opacity:1}100%{transform:translateY(20px);opacity:0}}
+@media (prefers-reduced-motion: reduce){.stream,.flame,.petal{animation:none}.petal{opacity:0}}
+</style>
+</head>
+<body>
+<main>
+<svg class="scene" viewBox="0 0 600 400" role="img" aria-label="A devotee sitting cross-legged with eyes closed, offering flowers to a small Shivling in front of him, with lamps burning beside him">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E0B24"/><stop offset="1" stop-color="#3B2457"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#F5A623" stop-opacity=".5"/><stop offset="1" stop-color="#F5A623" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#sky)"/>
+  <circle cx="300" cy="215" r="210" fill="url(#glow)"/>
+  <g fill="#F6EBD5"><circle cx="50" cy="40" r="1.5"/><circle cx="210" cy="28" r="1.2"/><circle cx="380" cy="50" r="1.6"/><circle cx="470" cy="30" r="1.3"/><circle cx="555" cy="95" r="1.5"/><circle cx="165" cy="100" r="1"/><circle cx="430" cy="105" r="1.1"/><circle cx="25" cy="140" r="1.2"/></g>
+  <path d="M110 50a30 30 0 1 0 28 40a24 24 0 1 1-28-40z" fill="#F6EBD5"/>
+  <text x="520" y="70" font-family="'Hind','Noto Sans Devanagari',sans-serif" font-size="44" fill="#F5A623" text-anchor="middle" opacity=".9">ॐ</text>
+  <!-- temple silhouette -->
+  <g fill="#1B1538"><path d="M470 336V240h14v-14h10v-16l10-14 10 14v16h10v14h14v96z"/><path d="M540 336V262h12v-12h8v-14l8-12 8 12v14h8v12h10v74z" opacity=".8"/></g>
+  <!-- aura behind devotee -->
+  <circle cx="300" cy="190" r="118" fill="none" stroke="#F5A623" stroke-width="2" opacity=".35"/>
+  <circle cx="300" cy="190" r="128" fill="none" stroke="#F5A623" stroke-width="1" stroke-dasharray="2 8" opacity=".35"/>
+  <!-- ground -->
+  <rect y="336" width="600" height="64" fill="#120E24"/><rect y="336" width="600" height="2" fill="#F5A623" opacity=".5"/>
+  <!-- trishul -->
+  <g stroke="#E3B04B" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M70 336V150"/><path d="M70 150v-34"/><path d="M70 116l-7 10M70 116l7 10"/><path d="M52 160q0-32 9-44M88 160q0-32-9-44"/><path d="M52 160q18 14 36 0"/></g>
+  <circle cx="70" cy="196" r="5" fill="#E3B04B"/>
+  <!-- legs, cross-legged -->
+  <path d="M258 262L342 262Q404 288 410 332Q300 354 190 332Q196 288 258 262Z" fill="#F3E6C8"/>
+  <path d="M232 306Q300 330 368 306" stroke="#D9C9A5" stroke-width="2" fill="none"/>
+  <ellipse cx="258" cy="337" rx="24" ry="8" fill="#C98B5B"/><ellipse cx="342" cy="337" rx="24" ry="8" fill="#C98B5B"/>
+  <!-- torso -->
+  <path d="M250 196Q250 174 280 172L320 172Q350 174 350 196L340 266L260 266Z" fill="#C98B5B"/>
+  <rect x="258" y="256" width="84" height="12" rx="4" fill="#E58B1F"/>
+  <!-- rudraksha mala -->
+  <g fill="#5A3318"><circle cx="283" cy="177" r="3.4"/><circle cx="287" cy="190" r="3.4"/><circle cx="293" cy="202" r="3.4"/><circle cx="300" cy="208" r="3.4"/><circle cx="307" cy="202" r="3.4"/><circle cx="313" cy="190" r="3.4"/><circle cx="317" cy="177" r="3.4"/></g>
+  <!-- neck + head -->
+  <rect x="289" y="154" width="22" height="22" rx="8" fill="#B57B4D"/>
+  <circle cx="274" cy="136" r="5" fill="#C98B5B"/><circle cx="326" cy="136" r="5" fill="#C98B5B"/>
+  <circle cx="300" cy="100" r="11" fill="#1B1020"/>
+  <circle cx="300" cy="134" r="26" fill="#C98B5B"/>
+  <path d="M274 132Q272 104 300 104Q328 104 326 132Q318 114 300 114Q282 114 274 132Z" fill="#1B1020"/>
+  <g stroke="#F3E6C8" stroke-width="2" stroke-linecap="round"><path d="M290 119h20"/><path d="M290 123h20"/></g>
+  <circle cx="300" cy="127" r="2" fill="#E0452C"/>
+  <g stroke="#2A1A12" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M283 134q7 5 14 0"/><path d="M303 134q7 5 14 0"/><path d="M300 136v9"/><path d="M291 150q9 6 18 0"/></g>
+  <!-- arms folded forward, cupped hands -->
+  <path d="M262 190Q236 232 290 280" stroke="#C98B5B" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <path d="M338 190Q364 232 310 280" stroke="#C98B5B" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <circle cx="292" cy="282" r="9" fill="#C98B5B"/><circle cx="308" cy="282" r="9" fill="#C98B5B"/>
+  <!-- flowers in hands -->
+  <g><circle cx="293" cy="274" r="5.5" fill="#F5A623"/><circle cx="304" cy="272" r="5.5" fill="#E0642C"/><circle cx="299" cy="266" r="5" fill="#FFC857"/><ellipse cx="310" cy="268" rx="3" ry="6" fill="#4E9A4A" transform="rotate(30 310 268)"/></g>
+  <!-- falling petals -->
+  <g><circle class="petal" style="animation-delay:0s" cx="296" cy="286" r="3" fill="#FFC857"/><circle class="petal" style="animation-delay:.6s" cx="304" cy="286" r="3" fill="#E0642C"/><circle class="petal" style="animation-delay:1.2s" cx="300" cy="286" r="3" fill="#F5A623"/></g>
+  <!-- small shivling in front -->
+  <rect x="236" y="356" width="128" height="16" rx="4" fill="#4A4553"/>
+  <ellipse cx="300" cy="356" rx="64" ry="9" fill="#6A6475"/>
+  <ellipse cx="300" cy="355" rx="44" ry="5" fill="#34303D"/>
+  <path d="M280 356V326Q280 306 300 306Q320 306 320 326V356Z" fill="#2B2833"/>
+  <path d="M280 356V326Q280 306 300 306" fill="none" stroke="#5A5566" stroke-width="2" opacity=".7"/>
+  <g stroke="#F3E6C8" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M283 321q17 6 34 0"/><path d="M282 329q18 6 36 0"/><path d="M282 337q18 6 36 0"/></g>
+  <g fill="#4E9A4A"><ellipse cx="300" cy="301" rx="3.5" ry="8"/><ellipse cx="293" cy="304" rx="3.5" ry="8" transform="rotate(-40 293 304)"/><ellipse cx="307" cy="304" rx="3.5" ry="8" transform="rotate(40 307 304)"/></g>
+  <!-- flowers offered at base -->
+  <g fill="#F5A623"><circle cx="262" cy="357" r="5"/><circle cx="276" cy="361" r="5"/><circle cx="324" cy="361" r="5"/><circle cx="338" cy="357" r="5"/><circle cx="290" cy="363" r="4.5"/><circle cx="310" cy="363" r="4.5"/></g>
+  <g fill="#E0642C"><circle cx="269" cy="359" r="3"/><circle cx="331" cy="359" r="3"/><circle cx="300" cy="364" r="3"/></g>
+  <!-- diyas -->
+  <g>
+    <path d="M136 372h30l-4-9h-22z" fill="#B5651D"/><path class="flame" d="M151 362c-7-8-3-15 0-21c3 6 7 13 0 21z" fill="#FFC857"/>
+    <path d="M180 372h26l-4-8h-18z" fill="#B5651D"/><path class="flame" d="M193 364c-6-7-3-13 0-18c3 5 6 11 0 18z" fill="#FFC857"/>
+    <path d="M440 372h30l-4-9h-22z" fill="#B5651D"/><path class="flame" d="M455 362c-7-8-3-15 0-21c3 6 7 13 0 21z" fill="#FFC857"/>
+  </g>
+  <!-- flower leaf-plate -->
+  <ellipse cx="410" cy="372" rx="26" ry="7" fill="#3E7A3A"/>
+  <g fill="#F5A623"><circle cx="398" cy="366" r="5"/><circle cx="410" cy="364" r="5"/><circle cx="422" cy="366" r="5"/></g><circle cx="410" cy="360" r="4" fill="#E0642C"/>
+</svg>
+
+<p class="code" aria-hidden="true">404</p>
+<h1>This path doesn’t lead to the temple</h1>
+<p>The page you’re looking for has moved or never existed. Return to the temple home to find darshan timings, aarti schedule and events.</p>
+<div class="actions">
+  <a class="btn primary" href="/">Go to temple home</a>
+  <a class="btn" href="/contact">Contact the temple</a>
+</div>
+<div class="mantra">ॐ नमः शिवाय</div>
+</main>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import { sevaLink } from "@/lib/seva";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -75,6 +76,7 @@ export default async function ServiceDetailPage({
           slug: service.slug,
         })}
       />
+      {service.slug === "darshan" && <a className="programme-note" href={`/${lang}/daily-darshan`}>{lang === "hi" ? "दैनिक दर्शन, पंचांग और आरती समय देखें" : "See daily darshan, Panchang and aarti times"}</a>}
       <PageHero
         lang={lang}
         eyebrow={
@@ -112,6 +114,12 @@ export default async function ServiceDetailPage({
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
+
+            {service.slug !== "darshan" && <Link className="seva-submit mt-6" href={localizedPath(lang,sevaLink(service.slug))}>
+              {service.slug === "bhandara" ? (lang === "hi" ? "भंडारे में सहयोग दें" : "Sponsor a Bhandara") :
+                service.slug === "festivals" ? (lang === "hi" ? "स्वयंसेवा से जुड़ें" : "Volunteer at a festival") :
+                (lang === "hi" ? "पूजा अनुरोध भेजें" : "Request a ceremony")}
+            </Link>}
 
             <div className="mt-9">
               <h2 className="font-heading text-2xl font-semibold text-maroon">
