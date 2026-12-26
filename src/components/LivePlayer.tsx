@@ -25,7 +25,7 @@ export function LivePlayer({
     return (
       <video
         controls
-        preload="metadata"
+        preload="none"
         playsInline
         poster={poster}
         className="h-full w-full bg-maroon-deep object-contain"

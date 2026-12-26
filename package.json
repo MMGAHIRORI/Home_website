@@ -4,6 +4,7 @@
   "private": true,
   "description": "Official website of Maharshi Mangal Giri Ashram, Ahirori, Hardoi, Uttar Pradesh.",
   "scripts": {
+    "check:release": "node scripts/check-visitor-upgrade.cjs && node scripts/check-release.cjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

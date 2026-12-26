@@ -59,8 +59,7 @@ export function pageMetadata({
       images: [
         {
           url: imageUrl,
-          width: 1200,
-          height: 630,
+          ...(image === "/brand/og-cover.jpg" ? {width:1200,height:630} : {}),
           alt: ashram.name[lang],
         },
       ],

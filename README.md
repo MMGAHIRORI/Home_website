@@ -247,3 +247,24 @@ Apply [ashram-operations.sql](supabase/ashram-operations.sql) after the earlier 
 - Add devotees manually or start from an open volunteer request with permission. Saving a directory entry does not approve the request. Deactivate a member from Edit after closing outstanding duties. Assigned shifts use Indian time. Cancel a shift before replacing it. Contact volunteers separately.
 - Activity shows up to 100 recent changes by signed-in admins from migration time onward. It excludes reads, exports and service-role writes.
 - Before release, verify an editor cannot access private tables, two overlapping assignments for one volunteer fail, adjacent shifts work, and deactivation is blocked until outstanding duties are closed. Confirm a test receipt appears once in the report and the status change appears in Activity.
+
+## Phase 7 – Mobile app and reminders
+
+Use HTTPS or localhost with a production build. Open App and data settings from the mobile menu or scroll to the footer. Supported browsers may offer installation. The app starts in Hindi and includes darshan and event shortcuts. Low data also follows the browser's Save-Data preference until the visitor chooses a mode.
+
+The worker stores only the offline shell, its script and one icon. Public contact details and up to 30 dated upcoming events are saved locally by language when the corresponding pages are viewed. Open Events online first. After the worker activates, disconnect and reload a public URL to check the timestamped fallback. Other pages and forms require a connection. Bump the worker cache version when changing offline assets. Event detail pages offer an all-day calendar download with a previous-day alarm. Calendar clients may ignore alarms. Imported entries do not track later changes.
+
+### Optional push activation
+
+1. Apply supabase/event-reminders.sql after the base schema. Use a separate staging database and test device first. The website server needs the Supabase service role already used for visitor forms.
+2. Generate a VAPID pair once in a trusted environment with `npx web-push@3.6.7 generate-vapid-keys`. Set NEXT_PUBLIC_VAPID_PUBLIC_KEY in the website build environment. Keep the private key out of the website and source control.
+3. Set VAPID_PUBLIC_KEY (same public value), VAPID_PRIVATE_KEY, VAPID_SUBJECT (a monitored mailto URI), and a random REMINDER_JOB_SECRET as Supabase function secrets. Deploy with `supabase functions deploy event-reminders` with JWT verification enabled. The Deno function has its own dependencies outside the Next build.
+4. Rebuild the site. Opt in on a staging device. Create a published upcoming test event for tomorrow in India and invoke the function via POST with an authorized bearer JWT and x-job-secret. Check the language, event link, repeated invocation, and unsubscribe. Do not use production subscribers for tests.
+5. For automatic delivery, enable Supabase Cron, pg_net and Vault. Store mmg_function_url (full HTTPS endpoint ending in /functions/v1/event-reminders), mmg_anon_jwt (project anon JWT, not the service role), and mmg_job_secret (same as REMINDER_JOB_SECRET) in Vault. Apply supabase/schedule-reminders.sql only when ready to send. To stop, run `select cron.unschedule('mmg-tomorrow-events');`. Keep the unsubscribe endpoint available.
+6. The job processes 40 subscriptions per batch, up to 1,440 attempts per scheduled morning. It groups up to five event titles for the next day. Check job responses for errors and adjust capacity before exceeding that limit. Completion is recorded after provider acceptance. Delivery depends on browser and device settings.
+
+## Phase 8 – Release checks and recovery
+
+- The supplied favicon was a JPEG. assets/ashram-original.jpg preserves it exactly. Run `node scripts/brand.mjs` and `npm run generate:og` to regenerate favicon, mobile icons and sharing artwork. Older SVGs are archived in assets/legacy-brand. The original 404 HTML is retained. Both localized error routes use the extracted illustration in public/brand/shiv-darshan.svg.
+- Set NEXT_PUBLIC_SITE_URL to the canonical HTTPS site origin. Run `npm ci`, `npm run check:release`, `npm run typecheck` and `npm run build` before deployment. The release checks mock the notification service. They send no notifications.
+- On staging check /robots.txt, /sitemap.xml, /manifest.webmanifest, /favicon.ico, both languages and a missing path including a .html suffix. Confirm the custom 404 page, language-specific links, offline retry, and that the admin and API routes never display cached content. Check real installation, opt-in, revocation and permissions on target devices before enabling the schedule.

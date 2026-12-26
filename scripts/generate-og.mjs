@@ -19,7 +19,7 @@ const portrait = await sharp("public/images/portrait-shiv-giri.webp")
   .png()
   .toBuffer();
 
-const logo = await sharp("public/brand/logo-mark.svg")
+const logo = await sharp("public/brand/icon-512.png")
   .resize(152, 152)
   .png()
   .toBuffer();

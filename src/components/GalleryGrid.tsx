@@ -1,5 +1,6 @@
 "use client";
 
+import { useLite } from "./VisitorMedia";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
@@ -29,6 +30,7 @@ export function GalleryGrid({
   preview?: boolean;
   limit?: number;
 }) {
+  const lite = useLite(true);
   const [activeCategory, setActiveCategory] = useState<GalleryCategory | "all">("all");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -185,8 +187,7 @@ export function GalleryGrid({
                   src={item.src}
                   alt={item.alt[lang]}
                   fill
-                  sizes={
-                    isHeroTile
+                  sizes={lite ? "192px" : isHeroTile
                       ? "(max-width: 1024px) 100vw, 58vw"
                       : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 38vw"
                   }
@@ -246,12 +247,11 @@ export function GalleryGrid({
                     src={item.src}
                     alt={item.alt[lang]}
                     fill
-                    sizes={
-                      wide
+                    sizes={lite ? "192px" : wide
                         ? "(max-width: 1280px) 95vw, 75rem"
                         : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     }
-                    priority={index < 2}
+                    priority={!lite && index < 2}
                     className={cn(
                       "transition-transform duration-700 group-hover:scale-[1.03]",
                       wide
@@ -334,7 +334,7 @@ export function GalleryGrid({
                 alt={activeItem.alt[lang]}
                 width={activeItem.width}
                 height={activeItem.height}
-                sizes="(max-width: 768px) 95vw, 85vw"
+                sizes={lite ? "360px" : "(max-width: 768px) 95vw, 85vw"}
                 className="max-h-[68vh] w-auto max-w-full rounded-xl object-contain"
                 priority
               />

@@ -1,3 +1,4 @@
+import { AppOptions } from "./AppOptions";
 import Link from "next/link";
 import {
   Facebook,
@@ -48,6 +49,7 @@ export function Footer({
       <div className="h-px bg-gradient-to-r from-transparent via-gold to-transparent" />
 
       <div className="container-shell relative pb-8 pt-14 sm:pt-20">
+        <AppOptions lang={lang} lines={[siteSettings.address[lang],siteSettings.phone,siteSettings.darshan?.[lang] && (lang==="hi"?"दर्शन · ":"Darshan · ")+siteSettings.darshan[lang],siteSettings.aarti?.[lang] && (lang==="hi"?"आरती · ":"Aarti · ")+siteSettings.aarti[lang]].filter((line): line is string=>Boolean(line))}/>
         <div className="grid gap-12 lg:grid-cols-[1.35fr_0.8fr_1fr_1fr] lg:gap-10">
           <div>
             <Logo lang={lang} light />

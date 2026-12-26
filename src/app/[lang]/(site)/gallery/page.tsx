@@ -1,3 +1,4 @@
+import { VisitorFrame } from "@/components/VisitorMedia";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -134,7 +135,7 @@ export default async function GalleryPage({
                   className="overflow-hidden rounded-2xl border border-line bg-cream-light"
                 >
                   <div className="aspect-video bg-maroon-deep">
-                    <iframe
+                    <VisitorFrame lang={lang}
                       src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}`}
                       title={video.title[lang]}
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

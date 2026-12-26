@@ -49,7 +49,7 @@ function AdminTopbar({
       <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
           <span className="relative h-10 w-10 overflow-hidden rounded-full ring-1 ring-gold/50">
-            <Image src="/brand/logo-mark.svg" alt="" fill sizes="40px" className="object-cover" />
+            <Image unoptimized src="/brand/favicon.ico" alt="" fill sizes="40px" className="object-cover" />
           </span>
           <div>
             <p className="text-[9px] uppercase tracking-[0.2em] text-saffron-deep">

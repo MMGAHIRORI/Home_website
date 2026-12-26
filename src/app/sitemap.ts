@@ -29,7 +29,7 @@ function entriesForPath(path: string, priority: number): MetadataRoute.Sitemap {
     en: `${siteUrl}/en${clean}`,
     "x-default": `${siteUrl}/hi${clean}`,
   };
-  const changeFrequency = path === "/daily-darshan" ? ("daily" as const) : path === "/" ? ("weekly" as const) : ("monthly" as const);
+  const changeFrequency = ["/", "/daily-darshan", "/events", "/news"].includes(path) ? "daily" as const : "monthly" as const;
 
   return [
     {

@@ -1,3 +1,4 @@
+import { VisitorFrame } from "@/components/VisitorMedia";
 import { VisitHours } from "@/components/VisitHours";
 import Link from "next/link";
 import {
@@ -221,7 +222,7 @@ export default async function ContactPage({
               {siteSettings.mapPin ? siteSettings.address[lang] : contactPage.mapNote[lang]}
             </p>
             <div className="mt-6 overflow-hidden rounded-2xl border border-gold/30 bg-cream-light p-1.5 shadow-soft">
-              <iframe
+              <VisitorFrame lang={lang}
                 src={siteSettings.mapEmbedUrl}
                 title={contactPage.mapTitle[lang]}
                 loading="lazy"

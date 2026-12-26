@@ -103,6 +103,8 @@ export default async function PrivacyPage({
 
           <div className="max-w-3xl">
             <div className="space-y-9">
+              <section><h2 className="font-heading text-xl text-maroon">{lang==="hi"?"ऑफलाइन सुविधा और सूचनाएँ":"Offline access and reminders"}</h2>
+              <p className="mt-3 text-sm leading-7">{lang==="hi"?"सार्वजनिक संपर्क, कार्यक्रम और डेटा सेटिंग इस डिवाइस पर सहेजे जाते हैं। इन्हें हटाने के लिए ब्राउज़र का साइट डेटा साफ करें। अनुमति मिलने पर हम कार्यक्रम की सूचना भेजने के लिए आपका ब्राउज़र पुश पता, कुंजियाँ और भाषा सहेजते हैं। सदस्यता हटाने के लिए पहले नीचे सूचनाएँ बंद करें।":"This device stores public visit details, event listings and your data preference. With permission we store your browser push endpoint, keys and language for event reminders. Turn off reminders in the footer to remove your subscription before clearing site data to remove offline information."}</p></section>
               {privacyPage.sections.map((section, index) => (
                 <section key={section.title.en}>
                   <div className="flex items-baseline gap-3">

@@ -26,7 +26,7 @@ export function Logo({
         )}
       >
         <Image
-          src="/brand/logo-mark.svg"
+          unoptimized src="/brand/favicon.ico"
           alt=""
           fill
           sizes="56px"

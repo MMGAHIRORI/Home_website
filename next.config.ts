@@ -16,8 +16,15 @@ const nextConfig: NextConfig = {
     ],
   },
   poweredByHeader: false,
+  async redirects() {
+    return [
+      {source:"/favicon.ico", destination:"/brand/favicon.ico", permanent:false},
+    ];
+  },
   async headers() {
     return [
+      {source:"/sw.js",headers:[{key:"Cache-Control",value:"no-cache, must-revalidate"}]},
+      {source:"/offline.html",headers:[{key:"X-Robots-Tag",value:"noindex"}]},
       {
         source: "/(.*)",
         headers: [

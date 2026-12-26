@@ -116,7 +116,7 @@ export default async function AdminLoginPage({
           <Link href={localizedPath(lang)} className="flex items-center gap-3">
             <span className="relative h-10 w-10 overflow-hidden rounded-full ring-1 ring-gold/50">
               <Image
-                src="/brand/logo-mark.svg"
+                unoptimized src="/brand/favicon.ico"
                 alt=""
                 fill
                 sizes="40px"

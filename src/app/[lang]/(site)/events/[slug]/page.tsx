@@ -1,3 +1,4 @@
+import { calendarFile } from "@/lib/event-calendar";
 import { EventRegistration } from "@/components/EventRegistration";
 import Image from "next/image";
 import Link from "next/link";
@@ -60,6 +61,7 @@ export default async function EventDetailPage({
   const event = allEvents.find((item) => item.slug === slug);
   if (!event) notFound();
 
+  const calendar=calendarFile(event,lang,siteUrl);
   const date = formatDate(event.dateISO, lang);
   const related = allEvents
     .filter((candidate) => candidate.slug !== event.slug)
@@ -130,6 +132,13 @@ export default async function EventDetailPage({
               ))}
             </div>
 
+            {calendar && (
+              <a download={"ashram-"+event.dateISO+".ics"} href={"data:text/calendar;charset=utf-8,"+encodeURIComponent(calendar)}
+                className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full border border-maroon px-5 py-3 text-sm text-maroon">
+                <CalendarDays size={17} aria-hidden />
+                {lang==="hi" ? "कैलेंडर में जोड़ें (.ics)" : "Add to calendar (.ics)"}
+              </a>
+            )}
             {event.registrationOpen && event.dateISO && event.status === "upcoming" && (
               <EventRegistration key={event.slug + event.dateISO} lang={lang} slug={event.slug} day={event.dateISO} />
             )}

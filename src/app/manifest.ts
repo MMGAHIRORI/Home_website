@@ -6,6 +6,9 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Mangal Giri Ashram",
     description:
       "Official digital home of Maharshi Mangal Giri Ashram, Ahirori, Hardoi, Uttar Pradesh.",
+    id: "/",
+    scope: "/",
+    shortcuts: [{name:"आज के दर्शन",url:"/hi/daily-darshan"},{name:"कार्यक्रम",url:"/hi/events"}],
     start_url: "/hi",
     display: "standalone",
     background_color: "#FFF8EA",
@@ -25,7 +28,7 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "any",
       },
       {
-        src: "/brand/icon-512.png",
+        src: "/brand/maskable.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

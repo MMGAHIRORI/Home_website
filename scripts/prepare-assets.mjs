@@ -71,27 +71,5 @@ await sharp(dsc)
   .webp({ quality: 84, effort: 5 })
   .toFile(path.join(out, "seva-detail.webp"));
 
-// Favicons and install icons from the vector mark.
-const icon = path.resolve("public/brand/favicon.svg");
-for (const [name, size] of [
-  ["favicon-32.png", 32],
-  ["icon-192.png", 192],
-  ["icon-512.png", 512],
-  ["apple-icon.png", 180],
-]) {
-  await sharp(icon, { density: 600 })
-    .resize(size, size)
-    .png()
-    .toFile(path.join(path.resolve("public/brand"), name));
-}
-
-await sharp(icon, { density: 600 }).resize(48, 48).png().toFile("app-icon.png");
-
-// Circular Ashram emblem PNG for email headers and social previews.
-await sharp(path.resolve("public/brand/logo-mark.svg"), { density: 600 })
-  .resize(192, 192)
-  .png()
-  .toFile(path.join(path.resolve("public/brand"), "logo-mark.png"));
-
+await import("./brand.mjs");
 console.log("Prepared image assets.");
-

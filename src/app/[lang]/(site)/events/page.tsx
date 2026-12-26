@@ -1,3 +1,4 @@
+import { OfflineEvents } from "@/components/AppOptions";
 import { ProgrammeCalendar } from "@/components/ProgrammeCalendar";
 import { indiaDay } from "@/lib/daily";
 import Link from "next/link";
@@ -91,6 +92,7 @@ export default async function EventsPage({
 
       <section className="py-10 sm:py-14">
         <div className="container-shell">
+          <OfflineEvents lang={lang} lines={upcoming.filter(e=>e.dateISO && e.dateISO>=indiaDay()).slice(0,30).map(e=>e.dateISO+" · "+e.title[lang])}/>
           <ProgrammeCalendar lang={lang} today={indiaDay()} entries={allEvents.flatMap(event =>
             event.dateISO ? [{day:event.dateISO.slice(0,10), title:event.title[lang], slug:event.slug,
               open:Boolean(event.registrationOpen && event.status === "upcoming"), upcoming:event.status === "upcoming"}] : []
